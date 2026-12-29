@@ -1,0 +1,498 @@
+/* ==========================================================================
+   my-tools 공통 디자인 시스템 (assets/common.css)
+   Concept: Swiss Industrial Telemetry & Architectural Ledger
+   - Typography: IBM Plex Sans KR + Space Grotesk + JetBrains Mono
+   - Palette: Carbon Cockpit (#0E0F11) · Chalk Paper (#F7F6F2) · Signal Vermilion (#E8451E) · Emerald (#0A8F63)
+   ========================================================================== */
+
+:root {
+  /* Surfaces */
+  --paper: #f7f6f2;
+  --paper-pure: #ffffff;
+  --paper-muted: #eeece6;
+  --paper-hover: #e5e2da;
+
+  /* Dark Telemetry Stage */
+  --cockpit: #0e0f11;
+  --cockpit-elevated: #17191d;
+  --cockpit-line: rgba(255, 255, 255, 0.12);
+  --cockpit-line-strong: rgba(255, 255, 255, 0.24);
+  --cockpit-ink: #f5f4f0;
+  --cockpit-muted: #9397a0;
+
+  /* Light Ledger Ink */
+  --ink: #111214;
+  --ink-2: #4b4e54;
+  --ink-3: #83868d;
+
+  /* Architectural Rules (Hairline Borders) */
+  --rule: #d9d6ce;
+  --rule-light: #e7e4dc;
+  --rule-dark: #111214;
+
+  /* Purposeful Signals */
+  --signal: #e8451e;
+  --signal-soft: rgba(232, 69, 30, 0.1);
+  --emerald: #0a8f63;
+  --emerald-bright: #18d493;
+  --emerald-soft: #e6f6ef;
+  --amber: #c97312;
+  --amber-soft: #fdf3e4;
+
+  /* Cost Breakdown Palette */
+  --c-fuel: #e8451e;
+  --c-toll: #d48918;
+  --c-parking: #0a8f63;
+  --c-fixed: #647080;
+
+  /* Sharp Industrial Radii */
+  --r-none: 0px;
+  --r-xs: 3px;
+  --r-sm: 6px;
+
+  /* Fonts */
+  --font-kr: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Space Grotesk", "IBM Plex Sans KR", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --max-w: 1200px;
+}
+
+/* Reset & Base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-kr);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+  background-color: var(--paper);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--max-w);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.main-content {
+  flex: 1;
+}
+
+/* ==========================================================================
+   공통 헤더 (Industrial Top Rail)
+   ========================================================================== */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  background-color: var(--cockpit);
+  color: var(--cockpit-ink);
+  border-bottom: 1px solid var(--cockpit-line);
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 54px;
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  color: var(--cockpit-ink);
+}
+
+.brand-cube {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background-color: var(--signal);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 2px;
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--r-xs);
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--cockpit-muted);
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.nav-link:hover {
+  color: var(--cockpit-ink);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.nav-link.active {
+  color: var(--cockpit-ink);
+  background-color: rgba(255, 255, 255, 0.11);
+  font-weight: 600;
+}
+
+.header-telemetry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 12px;
+  padding-left: 14px;
+  border-left: 1px solid var(--cockpit-line);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--cockpit-muted);
+}
+
+.live-led {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--emerald-bright);
+  box-shadow: 0 0 8px rgba(24, 212, 147, 0.7);
+}
+
+/* ==========================================================================
+   공통 푸터 (Architectural Colophon)
+   ========================================================================== */
+.site-footer {
+  border-top: 1px solid var(--rule-dark);
+  background-color: var(--paper);
+  padding: 28px 0 38px;
+  font-size: 0.84rem;
+  color: var(--ink-2);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
+.footer-brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.footer-note {
+  margin: 0;
+  max-width: 580px;
+  font-size: 0.79rem;
+  color: var(--ink-3);
+  line-height: 1.6;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.footer-links a {
+  color: var(--ink-2);
+  border-bottom: 1px solid transparent;
+  padding-bottom: 1px;
+}
+
+.footer-links a:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+/* ==========================================================================
+   버튼 (Tactile Hardware Buttons)
+   ========================================================================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--rule-dark);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+  white-space: nowrap;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background-color: var(--signal);
+  border-color: var(--signal);
+}
+
+.btn-secondary {
+  background-color: var(--paper-pure);
+  border-color: var(--rule);
+  color: var(--ink);
+}
+
+.btn-secondary:hover {
+  border-color: var(--ink);
+  background-color: var(--paper-muted);
+}
+
+.btn-ghost {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+}
+
+.btn-ghost:hover {
+  background-color: var(--paper-muted);
+  color: var(--ink);
+}
+
+/* ==========================================================================
+   정밀 눈금 슬라이더 (Precision Ruler Range Control)
+   ========================================================================== */
+.ruler-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  margin: 14px 0 6px;
+  background: var(--rule);
+  outline: none;
+  cursor: pointer;
+}
+
+.ruler-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--ink);
+  border: 2px solid var(--paper-pure);
+  box-shadow: 0 0 0 1px var(--ink);
+  transition: background-color 0.12s ease, transform 0.12s ease;
+}
+
+.ruler-slider::-webkit-slider-thumb:hover {
+  background: var(--signal);
+  box-shadow: 0 0 0 1px var(--signal);
+  transform: scaleY(1.08);
+}
+
+.ruler-slider::-moz-range-thumb {
+  width: 14px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--ink);
+  border: 2px solid var(--paper-pure);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+
+.ruler-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-3);
+}
+
+/* Tactile Quick Keys */
+.key-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.key-chip {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 2px;
+  border: 1px solid var(--rule);
+  background-color: var(--paper);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  transition: all 0.12s ease;
+}
+
+.key-chip:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.key-chip.active {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   광고 슬롯 컨테이너 (Ad Slot)
+   ========================================================================== */
+.ad-slot {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.ad-slot.ad-slot-active {
+  margin: 24px 0;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  background-color: var(--paper-muted);
+  min-height: 90px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   토스트 알림 (Sharp Telemetry Toast)
+   ========================================================================== */
+.toast-container {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  width: calc(100% - 32px);
+  max-width: 440px;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 16px;
+  border-radius: var(--r-xs);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: var(--cockpit);
+  color: var(--cockpit-ink);
+  font-size: 0.84rem;
+  font-weight: 500;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: auto;
+}
+
+.toast::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background-color: var(--signal);
+  flex-shrink: 0;
+}
+
+.toast.toast-success::before {
+  background-color: var(--emerald-bright);
+}
+
+.toast.toast-error::before {
+  background-color: #ef4444;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: 0 16px;
+  }
+
+  .header-telemetry {
+    display: none;
+  }
+}

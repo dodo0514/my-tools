@@ -1,0 +1,3041 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>출퇴근 유류비·월간 유지비 계산기 — my-tools</title>
+  <meta
+    name="description"
+    content="편도 거리, 월 출근 일수, 연비, 유종(휘발유·경유·LPG·전기), 통행료, 주차비, 보험료·자동차세를 입력해 일·월·연간 출퇴근 비용과 하이브리드·전기차 5년 누적 절감 곡선 및 손익분기점을 무료로 계산하세요."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="출퇴근 유류비·월간 유지비 계산기 — my-tools" />
+  <meta
+    property="og:description"
+    content="계기판 텔레메트리와 영수증 명세서로 출퇴근 유지비를 정밀 분석하고 하이브리드·전기차 5년 절감 곡선을 비교하세요."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../../assets/common.css" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "출퇴근 유류비·월간 유지비 계산기",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "All",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "KRW"
+      },
+      "description": "설치·서버 업로드 없이 브라우저에서 바로 계산하는 출퇴근 유류비·월간 유지비 및 하이브리드/전기차 절감 비교 계산기"
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "공인 연비와 실제 출퇴근 연비는 어느 정도 차이가 나나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "출퇴근 시간대 도심 정체 구간이나 겨울철 히터·여름철 에어컨 가동 환경에서는 공인 복합연비 대비 약 10~20% 낮게 나오는 경우가 많습니다. 정확한 월 유지비 산출을 위해서는 계기판 누적 연비나 최근 2~3회 주유 기록(풀투풀) 기준 실연비를 입력하는 것이 좋습니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "전기차 전비와 충전 단가는 어떻게 입력하면 되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "유종에서 '전기'를 선택하면 단위가 자동으로 km/kWh와 원/kWh로 전환됩니다. 일반 승용·SUV 전기차 실전비는 보통 4.5~6.5 km/kWh 수준이며, 아파트 완속 충전은 약 250~330원/kWh, 고속도로·공공 급속 충전은 약 340~430원/kWh를 기준으로 본인 충전 패턴에 맞게 입력하면 됩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "자동차세와 자동차보험료의 월 환산액은 어떻게 구하나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "1년간 납부하는 자동차세(연납 할인 적용 금액 기준)와 연간 자동차보험료를 합산한 뒤 12로 나누어 입력하면 됩니다. 예를 들어 연간 보험료 84만 원, 자동차세 36만 원이라면 합계 120만 원 ÷ 12 = 월 100,000원을 입력합니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "입력한 차량 정보와 비용 데이터는 서버에 저장되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 모든 계산은 브라우저 내부에서만 수행되며 입력값은 재방문 편의를 위해 사용자 기기의 localStorage에만 저장됩니다. '초기화' 버튼을 누르면 저장된 값도 즉시 삭제됩니다."
+          }
+        }
+      ]
+    }
+  </script>
+  <style>
+    /* ========================================================================
+       BAND 1: DARK TRIP TELEMETRY COCKPIT (자동차 계기판 × 경로 시각화)
+       ======================================================================== */
+    .cockpit-band {
+      background-color: var(--cockpit);
+      color: var(--cockpit-ink);
+      border-bottom: 1px solid var(--cockpit-line);
+    }
+
+    .cockpit-rail {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--cockpit-line);
+    }
+
+    .cockpit-crumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: var(--cockpit-muted);
+    }
+
+    .cockpit-crumb a:hover {
+      color: var(--cockpit-ink);
+    }
+
+    .cockpit-crumb strong {
+      color: var(--cockpit-ink);
+      font-weight: 600;
+    }
+
+    .preset-rack {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 2px;
+      border: 1px solid var(--cockpit-line-strong);
+      background-color: transparent;
+      color: #d4d6dc;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: all 0.14s ease;
+    }
+
+    .preset-key:hover {
+      border-color: var(--cockpit-ink);
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .preset-key.active {
+      background-color: var(--signal);
+      border-color: var(--signal);
+      color: #ffffff;
+    }
+
+    .preset-key.reset {
+      border-color: transparent;
+      color: var(--cockpit-muted);
+    }
+
+    .preset-key.reset:hover {
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    /* 계기판 메인 클러스터 */
+    .cluster-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 0;
+    }
+
+    .cluster-left {
+      padding: 28px 32px 26px 0;
+      border-right: 1px solid var(--cockpit-line);
+    }
+
+    .cluster-right {
+      padding: 28px 0 26px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .tool-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .tool-h1 {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--cockpit-muted);
+    }
+
+    .spec-readout {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--cockpit-muted);
+    }
+
+    .odometer-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-bottom: 22px;
+    }
+
+    .odometer-currency {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 500;
+      color: var(--signal);
+      margin-right: 2px;
+    }
+
+    .odometer-value {
+      font-family: var(--font-display);
+      font-size: clamp(2.4rem, 5vw, 3.65rem);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 0.98;
+      color: #ffffff;
+    }
+
+    .odometer-unit {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--cockpit-muted);
+    }
+
+    .per-km-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 2px;
+      background-color: rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #e4e6eb;
+    }
+
+    .sub-odometers {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--cockpit-line);
+      padding-top: 16px;
+      gap: 14px;
+    }
+
+    .sub-odo-label {
+      font-size: 0.72rem;
+      color: var(--cockpit-muted);
+      margin-bottom: 4px;
+    }
+
+    .sub-odo-val {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .sub-odo-sub {
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--cockpit-muted);
+    }
+
+    /* 우측 경로 스키매틱 비주얼 */
+    .route-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      color: var(--cockpit-muted);
+    }
+
+    .route-metaphor {
+      color: var(--emerald-bright);
+      font-family: var(--font-kr);
+      font-weight: 600;
+      font-size: 0.78rem;
+      letter-spacing: -0.01em;
+    }
+
+    .route-schematic {
+      padding: 16px 18px;
+      background-color: var(--cockpit-elevated);
+      border: 1px solid var(--cockpit-line);
+      border-radius: 3px;
+      margin-bottom: 16px;
+    }
+
+    .route-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .route-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .rm-cell {
+      padding-left: 12px;
+      border-left: 2px solid var(--cockpit-line-strong);
+    }
+
+    .rm-cell.accent {
+      border-left-color: var(--signal);
+    }
+
+    .rm-k {
+      font-size: 0.71rem;
+      color: var(--cockpit-muted);
+    }
+
+    .rm-v {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-top: 2px;
+    }
+
+    /* 계기판 하단 실시간 비례 리본 */
+    .ribbon-strip {
+      padding: 14px 0 18px;
+      border-top: 1px solid var(--cockpit-line);
+    }
+
+    .ribbon-bar {
+      display: flex;
+      width: 100%;
+      height: 8px;
+      gap: 2px;
+      background-color: rgba(255, 255, 255, 0.08);
+      margin-bottom: 10px;
+    }
+
+    .ribbon-seg {
+      height: 100%;
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ribbon-seg.fuel { background-color: var(--c-fuel); }
+    .ribbon-seg.toll { background-color: var(--c-toll); }
+    .ribbon-seg.parking { background-color: var(--c-parking); }
+    .ribbon-seg.fixed { background-color: var(--c-fixed); }
+
+    .ribbon-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+      font-size: 0.76rem;
+      color: var(--cockpit-muted);
+    }
+
+    .ribbon-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+    }
+
+    .ribbon-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ribbon-item strong {
+      font-family: var(--font-mono);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .dot-sq {
+      width: 8px;
+      height: 8px;
+      border-radius: 1px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* ========================================================================
+       BAND 2: TACTILE 3-MODULE CONTROL DECK (노출 그리드 컨트롤 데크)
+       ======================================================================== */
+    .workspace-container {
+      padding: 28px 0 68px;
+    }
+
+    .deck-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .band-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+    }
+
+    .band-label span {
+      color: var(--signal);
+      margin-right: 6px;
+    }
+
+    .deck-hint {
+      font-size: 0.78rem;
+      color: var(--ink-3);
+    }
+
+    .control-deck {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 2px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+      margin-bottom: 28px;
+    }
+
+    .deck-module {
+      padding: 22px 24px 24px;
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .mod-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule-light);
+    }
+
+    .mod-code {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+    }
+
+    .mod-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ctrl-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .ctrl-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .ctrl-optional {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      padding: 1px 5px;
+      border: 1px solid var(--rule);
+      color: var(--ink-3);
+      margin-left: 5px;
+    }
+
+    .num-field {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 126px;
+    }
+
+    .num-field.full {
+      width: 100%;
+    }
+
+    .num-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 46px 0 10px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      background-color: var(--paper);
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+      transition: all 0.12s ease;
+    }
+
+    .num-input.wide-unit {
+      padding-right: 60px;
+    }
+
+    .num-input:hover {
+      border-color: var(--ink);
+    }
+
+    .num-input:focus {
+      outline: none;
+      background-color: #ffffff;
+      border-color: var(--signal);
+      box-shadow: 0 0 0 2px var(--signal-soft);
+    }
+
+    .num-input::-webkit-outer-spin-button,
+    .num-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .num-input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .num-unit {
+      position: absolute;
+      right: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+
+    /* 4-Key 물리 유종 스위치 */
+    .fuel-keys {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+    }
+
+    .fuel-key {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 4px;
+      border: 0;
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+      background-color: var(--paper);
+      color: var(--ink-2);
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: all 0.12s ease;
+    }
+
+    .fuel-key small {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 500;
+      color: var(--ink-3);
+      margin-top: 1px;
+    }
+
+    .fuel-key:hover {
+      background-color: var(--paper-hover);
+      color: var(--ink);
+    }
+
+    .fuel-key.active {
+      background-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .fuel-key.active small {
+      color: #b8bcc4;
+    }
+
+    .fuel-key.active::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background-color: var(--signal);
+    }
+
+    .ctrl-warning {
+      display: none;
+      margin-top: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--signal);
+    }
+
+    .ctrl-warning.visible {
+      display: block;
+    }
+
+    /* ========================================================================
+       BAND 3: ANALYSIS & SHIFT STUDIO (영수증 명세서 × 5년 절감 곡선)
+       ======================================================================== */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      border-top: 2px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+    }
+
+    .studio-panel {
+      padding: 26px 28px;
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 20px;
+    }
+
+    .panel-code {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      margin-bottom: 3px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    /* 좌측: 영수증 명세서 + 항목별 가로 막대그래프 */
+    .ledger-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .ledger-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ledger-line {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 0.88rem;
+    }
+
+    .ledger-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .ledger-dots {
+      flex: 1;
+      border-bottom: 1px dotted var(--rule);
+      min-width: 16px;
+      transform: translateY(-3px);
+    }
+
+    .ledger-amount {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .ledger-pct {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--ink-3);
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .ledger-bar-track {
+      width: 100%;
+      height: 7px;
+      background-color: var(--paper-muted);
+      overflow: hidden;
+    }
+
+    .ledger-bar-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ledger-total-box {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-top: 2px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 18px;
+    }
+
+    .ledger-total-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ledger-total-val {
+      font-family: var(--font-display);
+      font-size: 1.38rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+
+    /* 실생활 체감 환산 인사이트 스트립 */
+    .reality-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 13px 14px;
+      background-color: var(--paper);
+      border: 1px solid var(--rule-light);
+      margin-bottom: 20px;
+    }
+
+    .reality-k {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-3);
+      margin-bottom: 2px;
+    }
+
+    .reality-v {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .copy-rack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .copy-rack .btn-primary {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .preview-box {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      background-color: var(--paper);
+      border: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.65;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .preview-box.open {
+      display: block;
+    }
+
+    /* 우측: HEV / EV 5년 누적 절감 곡선 & 손익분기 */
+    .shift-tabs {
+      display: inline-flex;
+      border: 1px solid var(--rule-dark);
+    }
+
+    .shift-tab {
+      height: 32px;
+      padding: 0 13px;
+      border: 0;
+      border-right: 1px solid var(--rule-dark);
+      background-color: var(--paper);
+      color: var(--ink-2);
+      font-size: 0.8rem;
+      font-weight: 700;
+      transition: all 0.12s ease;
+    }
+
+    .shift-tab:last-child {
+      border-right: 0;
+    }
+
+    .shift-tab.active {
+      background-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .saving-headline-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px 18px;
+      padding: 16px 18px;
+      background-color: var(--emerald-soft);
+      border-left: 4px solid var(--emerald);
+      margin-bottom: 18px;
+    }
+
+    .saving-headline-bar.is-more {
+      background-color: var(--amber-soft);
+      border-left-color: var(--amber);
+    }
+
+    .saving-headline-bar.is-neutral {
+      background-color: var(--paper);
+      border-left-color: var(--ink-3);
+    }
+
+    .saving-eyebrow {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--emerald);
+      margin-bottom: 2px;
+    }
+
+    .saving-headline-bar.is-more .saving-eyebrow {
+      color: var(--amber);
+    }
+
+    .saving-headline-bar.is-neutral .saving-eyebrow {
+      color: var(--ink-2);
+    }
+
+    .saving-figure {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .saving-big {
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      color: #075a3f;
+    }
+
+    .saving-headline-bar.is-more .saving-big {
+      color: #8a4b08;
+    }
+
+    .saving-headline-bar.is-neutral .saving-big {
+      color: var(--ink);
+    }
+
+    .saving-rate {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .saving-headline-bar.is-more .saving-rate {
+      color: var(--amber);
+    }
+
+    .saving-horizons {
+      display: flex;
+      gap: 16px;
+    }
+
+    .sh-item {
+      text-align: right;
+    }
+
+    .sh-item span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--ink-2);
+    }
+
+    .sh-item strong {
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #075a3f;
+    }
+
+    .saving-headline-bar.is-more .sh-item strong {
+      color: #8a4b08;
+    }
+
+    .saving-headline-bar.is-neutral .sh-item strong {
+      color: var(--ink);
+    }
+
+    /* 0~5년 누적 비용 Area-Gap SVG 차트 */
+    .trajectory-wrap {
+      padding: 16px 16px 12px;
+      background-color: var(--paper);
+      border: 1px solid var(--rule-light);
+      margin-bottom: 16px;
+    }
+
+    .traj-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.76rem;
+    }
+
+    .traj-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .traj-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .traj-year-inspect {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .trajectory-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .year-selector {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 10px;
+    }
+
+    .yr-btn {
+      padding: 6px 4px;
+      border: 1px solid var(--rule);
+      background-color: var(--paper-pure);
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 0.12s ease;
+    }
+
+    .yr-btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .yr-btn.active {
+      background-color: var(--ink);
+      border-color: var(--ink);
+      color: #ffffff;
+    }
+
+    /* 손익분기점 (차량가 차액 회수 기간) 바 */
+    .payback-box {
+      padding: 14px 16px;
+      border: 1px solid var(--rule);
+      background-color: var(--paper-pure);
+      margin-bottom: 14px;
+    }
+
+    .payback-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .payback-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .payback-result {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--emerald);
+    }
+
+    .payback-result.is-na {
+      color: var(--ink-3);
+    }
+
+    /* 가정치 조정 아코디언 */
+    .assumption-drawer {
+      border-top: 1px solid var(--rule-light);
+      padding-top: 12px;
+      margin-top: auto;
+    }
+
+    .assumption-drawer summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+
+    .assumption-drawer summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .assumption-inputs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    /* ========================================================================
+       BAND 4: EDITORIAL GUIDE, TIPS & FAQ (노출 그리드 아티클)
+       ======================================================================== */
+    .editorial-band {
+      margin-top: 40px;
+    }
+
+    .editorial-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 2px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+      margin-bottom: 24px;
+    }
+
+    .editorial-cell {
+      padding: 28px;
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+    }
+
+    .editorial-cell h2 {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .editorial-cell p {
+      margin: 0 0 12px;
+      font-size: 0.89rem;
+      color: var(--ink-2);
+      line-height: 1.75;
+    }
+
+    .editorial-cell p:last-child {
+      margin-bottom: 0;
+    }
+
+    .formula-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 0.83rem;
+    }
+
+    .formula-table tr {
+      border-bottom: 1px solid var(--rule-light);
+    }
+
+    .formula-table tr:first-child {
+      border-top: 1px solid var(--rule);
+    }
+
+    .formula-table th {
+      text-align: left;
+      padding: 8px 10px 8px 0;
+      font-weight: 700;
+      color: var(--ink);
+      width: 36%;
+      white-space: nowrap;
+    }
+
+    .formula-table td {
+      padding: 8px 0;
+      font-family: var(--font-kr);
+      color: var(--ink-2);
+    }
+
+    .tips-ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: tip-n;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .tips-ol li {
+      counter-increment: tip-n;
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+      font-size: 0.885rem;
+      color: var(--ink-2);
+      line-height: 1.72;
+    }
+
+    .tips-ol li::before {
+      content: "0" counter(tip-n);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--signal);
+      padding-top: 3px;
+    }
+
+    .tips-ol strong {
+      color: var(--ink);
+    }
+
+    .faq-box {
+      border-top: 2px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+      padding: 26px 28px;
+    }
+
+    .faq-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .faq-head h2 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .faq-item {
+      border-top: 1px solid var(--rule-light);
+    }
+
+    .faq-item summary {
+      list-style: none;
+      padding: 15px 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-item summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      color: var(--ink-3);
+    }
+
+    .faq-item[open] summary::after {
+      content: "−";
+      color: var(--signal);
+    }
+
+    .faq-body {
+      padding: 0 0 18px;
+      font-size: 0.885rem;
+      color: var(--ink-2);
+      line-height: 1.75;
+    }
+
+    /* 모바일 하단 미니 계기판 도크 */
+    .mobile-hud {
+      display: none;
+    }
+
+    /* ========================================================================
+       반응형 브레이크포인트
+       ======================================================================== */
+    @media (max-width: 1020px) {
+      .cluster-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .cluster-left {
+        padding: 24px 0 22px;
+        border-right: 0;
+        border-bottom: 1px solid var(--cockpit-line);
+      }
+
+      .cluster-right {
+        padding: 20px 0 22px;
+      }
+
+      .control-deck {
+        grid-template-columns: 1fr;
+      }
+
+      .studio-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .editorial-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .workspace-container {
+        padding: 22px 0 92px;
+      }
+
+      .studio-panel,
+      .deck-module,
+      .editorial-cell,
+      .faq-box {
+        padding: 20px 18px;
+      }
+
+      .sub-odometers,
+      .route-metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .sub-odo-val,
+      .rm-v {
+        font-size: 0.96rem;
+      }
+
+      .reality-strip,
+      .assumption-inputs {
+        grid-template-columns: 1fr;
+      }
+
+      .saving-horizons {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .sh-item {
+        text-align: left;
+      }
+
+      .mobile-hud {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 85;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 11px 16px;
+        background-color: var(--cockpit);
+        border-top: 1px solid var(--cockpit-line-strong);
+        color: #ffffff;
+      }
+
+      .mobile-hud-k {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        color: var(--cockpit-muted);
+      }
+
+      .mobile-hud-v {
+        font-family: var(--font-display);
+        font-size: 1.15rem;
+        font-weight: 700;
+      }
+
+      .mobile-hud-btn {
+        height: 32px;
+        padding: 0 12px;
+        border: 1px solid var(--cockpit-line-strong);
+        background-color: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+        border-radius: 2px;
+        font-size: 0.76rem;
+        font-weight: 600;
+      }
+
+      .toast-container {
+        bottom: 68px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 공통 헤더 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="../../index.html" class="brand-link" aria-label="my-tools 홈">
+        <span class="brand-cube" aria-hidden="true">M</span>
+        <span>my-tools</span>
+      </a>
+      <nav class="header-nav" aria-label="주요 메뉴">
+        <a href="../../index.html" class="nav-link">도구 디렉토리</a>
+        <a href="./index.html" class="nav-link active">01 출퇴근 유류비</a>
+        <span class="header-telemetry" title="모든 계산은 사용자 브라우저에서 로컬 처리됩니다.">
+          <span class="live-led" aria-hidden="true"></span>
+          AUTO-SAVE ON
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- ====================================================================
+         BAND 1: DARK TRIP TELEMETRY COCKPIT
+         ==================================================================== -->
+    <section class="cockpit-band" id="cockpit-top" aria-label="실시간 출퇴근 비용 계기판">
+      <div class="container">
+        <!-- 상단 브레드크럼 & 프리셋 랙 -->
+        <div class="cockpit-rail">
+          <nav class="cockpit-crumb" aria-label="현재 위치">
+            <a href="../../index.html">MY-TOOLS</a>
+            <span>/</span>
+            <strong>01 · 출퇴근 유류비·월간 유지비 계산기</strong>
+          </nav>
+
+          <div class="preset-rack" role="group" aria-label="빠른 시나리오 프리셋">
+            <button type="button" class="preset-key" id="preset-long">장거리 (50km)</button>
+            <button type="button" class="preset-key" id="preset-city">도심 (20km)</button>
+            <button type="button" class="preset-key reset" id="preset-reset">↺ 초기화</button>
+          </div>
+        </div>
+
+        <!-- 메인 계기판 클러스터 -->
+        <div class="cluster-grid">
+          <!-- 좌측: 월간 총 유지비 오도미터 -->
+          <div class="cluster-left">
+            <div class="tool-kicker">
+              <h1 class="tool-h1">월간 출퇴근 총 유지비</h1>
+              <span class="spec-readout" id="result-summary-line">휘발유 · 12.0 km/L · 1,650원/L</span>
+            </div>
+
+            <div class="odometer-row">
+              <div>
+                <span class="odometer-currency">₩</span><span class="odometer-value num" id="out-monthly-cost">0</span>
+                <span class="odometer-unit">/ 월</span>
+              </div>
+              <span class="per-km-tag" id="out-km-cost">1km당 0원</span>
+            </div>
+
+            <div class="sub-odometers">
+              <div>
+                <div class="sub-odo-label">일 평균 비용</div>
+                <div class="sub-odo-val num" id="out-daily-cost">0원</div>
+                <div class="sub-odo-sub" id="out-daily-sub">월 22일 출근 기준</div>
+              </div>
+              <div>
+                <div class="sub-odo-label">연간 총 유지비</div>
+                <div class="sub-odo-val num" id="out-yearly-cost">0원</div>
+                <div class="sub-odo-sub">12개월 환산</div>
+              </div>
+              <div>
+                <div class="sub-odo-label" id="odo-energy-label">월 연료 사용량</div>
+                <div class="sub-odo-val num" id="fuel-consumption-badge">0 L</div>
+                <div class="sub-odo-sub" id="odo-refuel-hint">50L 기준 월 0회</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측: 경로 스키매틱 & 거리 환산 -->
+          <div class="cluster-right">
+            <div>
+              <div class="route-header">
+                <span>ROUTE TELEMETRY</span>
+                <span class="route-metaphor" id="route-metaphor">연간 서울↔부산 0회 거리</span>
+              </div>
+
+              <div class="route-schematic">
+                <svg class="route-svg" viewBox="0 0 420 56" role="img" aria-label="출퇴근 왕복 거리 다이어그램">
+                  <!-- 출발/도착 레일 -->
+                  <line x1="26" y1="24" x2="394" y2="24" stroke="rgba(255,255,255,0.18)" stroke-width="2" stroke-dasharray="4 4"/>
+                  <line id="route-active-line" x1="26" y1="24" x2="394" y2="24" stroke="#e8451e" stroke-width="2.5"/>
+                  <!-- 노드 -->
+                  <circle cx="26" cy="24" r="6" fill="#0e0f11" stroke="#ffffff" stroke-width="2.5"/>
+                  <circle cx="394" cy="24" r="6" fill="#e8451e" stroke="#ffffff" stroke-width="2"/>
+                  <!-- 중앙 편도 거리 표시 -->
+                  <rect x="158" y="10" width="104" height="26" rx="2" fill="#0e0f11" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+                  <text id="svg-oneway-label" x="210" y="27" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700" fill="#ffffff">50.0 KM</text>
+                  <!-- 라벨 -->
+                  <text x="26" y="48" text-anchor="middle" font-size="10.5" font-weight="600" fill="#9397a0">출발</text>
+                  <text x="210" y="50" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#9397a0">ONE-WAY DISTANCE</text>
+                  <text x="394" y="48" text-anchor="middle" font-size="10.5" font-weight="600" fill="#ffffff">회사</text>
+                </svg>
+              </div>
+            </div>
+
+            <div class="route-metrics">
+              <div class="rm-cell accent">
+                <div class="rm-k">왕복 일일 거리</div>
+                <div class="rm-v num" id="out-daily-km">100 km</div>
+              </div>
+              <div class="rm-cell">
+                <div class="rm-k">월 주행거리</div>
+                <div class="rm-v num" id="out-monthly-km">2,200 km</div>
+              </div>
+              <div class="rm-cell">
+                <div class="rm-k">연 출퇴근 거리</div>
+                <div class="rm-v num" id="out-yearly-km">26,400 km</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 하단 실시간 비용 구성 리본 -->
+        <div class="ribbon-strip">
+          <div class="ribbon-bar" aria-hidden="true">
+            <div class="ribbon-seg fuel" id="ribbon-fuel" style="width: 100%;"></div>
+            <div class="ribbon-seg toll" id="ribbon-toll" style="width: 0%;"></div>
+            <div class="ribbon-seg parking" id="ribbon-parking" style="width: 0%;"></div>
+            <div class="ribbon-seg fixed" id="ribbon-fixed" style="width: 0%;"></div>
+          </div>
+          <div class="ribbon-legend">
+            <div class="ribbon-items">
+              <span class="ribbon-item">
+                <span class="dot-sq" style="background: var(--c-fuel);"></span>
+                <span id="ribbon-fuel-name">유류비</span>
+                <strong id="ribbon-fuel-pct">0%</strong>
+              </span>
+              <span class="ribbon-item">
+                <span class="dot-sq" style="background: var(--c-toll);"></span>
+                통행료 <strong id="ribbon-toll-pct">0%</strong>
+              </span>
+              <span class="ribbon-item">
+                <span class="dot-sq" style="background: var(--c-parking);"></span>
+                주차비 <strong id="ribbon-parking-pct">0%</strong>
+              </span>
+              <span class="ribbon-item">
+                <span class="dot-sq" style="background: var(--c-fixed);"></span>
+                세금·보험 <strong id="ribbon-fixed-pct">0%</strong>
+              </span>
+            </div>
+            <span class="mono" style="font-size: 0.7rem;">REALTIME COST COMPOSITION</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container workspace-container">
+      <!--
+        ======================================================================
+        [AD SLOT: 도구 상단 배너 영역 - Google AdSense / Kakao AdFit]
+        추후 광고 코드 삽입 시 ad-tool-top에 ad-slot-active 클래스를 추가하거나
+        반응형 배너 스크립트를 삽입하세요.
+        ======================================================================
+      -->
+      <div class="ad-slot" id="ad-tool-top" aria-label="상단 광고 영역"></div>
+
+      <!-- ====================================================================
+           BAND 2: 3-MODULE TACTILE CONTROL DECK
+           ==================================================================== -->
+      <div class="deck-header">
+        <div class="band-label"><span>01</span>CONTROL DECK · 주행 및 비용 조건 설정</div>
+        <div class="deck-hint">값을 조절하면 상단 계기판과 하단 명세서·비교 곡선이 즉시 갱신됩니다.</div>
+      </div>
+
+      <form id="commute-form" class="control-deck" novalidate>
+        <!-- MODULE 01: ROUTE -->
+        <div class="deck-module">
+          <div class="mod-head">
+            <span class="mod-title">주행 거리 · 출근 일수</span>
+            <span class="mod-code">MOD 01 / ROUTE</span>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-top">
+              <label for="oneway-km" class="ctrl-label">편도 거리</label>
+              <div class="num-field">
+                <input type="number" id="oneway-km" class="num-input" min="0" max="1000" step="0.5" value="50" inputmode="decimal" />
+                <span class="num-unit">km</span>
+              </div>
+            </div>
+            <input type="range" id="oneway-km-range" class="ruler-slider" min="0" max="120" step="1" value="50" aria-label="편도 거리 슬라이더" />
+            <div class="ruler-ticks">
+              <span>0</span><span>30</span><span>60</span><span>90</span><span>120+</span>
+            </div>
+            <div class="key-row" data-chip-target="onewayKm">
+              <button type="button" class="key-chip" data-val="10">10km</button>
+              <button type="button" class="key-chip" data-val="20">20km</button>
+              <button type="button" class="key-chip" data-val="35">35km</button>
+              <button type="button" class="key-chip" data-val="50">50km</button>
+              <button type="button" class="key-chip" data-val="80">80km</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-top">
+              <label for="work-days" class="ctrl-label">월 출근 일수</label>
+              <div class="num-field">
+                <input type="number" id="work-days" class="num-input" min="1" max="31" step="1" value="22" inputmode="numeric" />
+                <span class="num-unit">일</span>
+              </div>
+            </div>
+            <input type="range" id="work-days-range" class="ruler-slider" min="1" max="30" step="1" value="22" aria-label="월 출근 일수 슬라이더" />
+            <div class="ruler-ticks">
+              <span>1일</span><span>10일</span><span>20일</span><span>30일</span>
+            </div>
+            <div class="key-row" data-chip-target="workDays">
+              <button type="button" class="key-chip" data-val="15">15일</button>
+              <button type="button" class="key-chip" data-val="20">20일</button>
+              <button type="button" class="key-chip" data-val="22">22일</button>
+              <button type="button" class="key-chip" data-val="25">25일</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULE 02: POWERTRAIN -->
+        <div class="deck-module">
+          <div class="mod-head">
+            <span class="mod-title">유종 · 연비 · 단가</span>
+            <span class="mod-code">MOD 02 / FUEL</span>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-top" style="margin-bottom: 8px;">
+              <span class="ctrl-label" id="fuel-type-label">유종 선택</span>
+              <span class="mono" style="font-size: 0.68rem; color: var(--ink-3);">AUTO UNIT</span>
+            </div>
+            <div class="fuel-keys" role="radiogroup" aria-labelledby="fuel-type-label">
+              <button type="button" class="fuel-key active" data-fuel="gasoline" role="radio" aria-checked="true">
+                휘발유<small>원/L</small>
+              </button>
+              <button type="button" class="fuel-key" data-fuel="diesel" role="radio" aria-checked="false">
+                경유<small>원/L</small>
+              </button>
+              <button type="button" class="fuel-key" data-fuel="lpg" role="radio" aria-checked="false">
+                LPG<small>원/L</small>
+              </button>
+              <button type="button" class="fuel-key" data-fuel="ev" role="radio" aria-checked="false">
+                전기<small>원/kWh</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-top">
+              <label for="efficiency" class="ctrl-label" id="efficiency-label">차량 연비</label>
+              <div class="num-field" style="width: 138px;">
+                <input type="number" id="efficiency" class="num-input wide-unit" min="0.1" max="100" step="0.1" value="12" inputmode="decimal" />
+                <span class="num-unit" id="efficiency-unit">km/L</span>
+              </div>
+            </div>
+            <input type="range" id="efficiency-range" class="ruler-slider" min="4" max="26" step="0.5" value="12" aria-label="차량 연비 슬라이더" />
+            <div class="ruler-ticks" id="efficiency-scale">
+              <span>4</span><span>10</span><span>16</span><span>22</span><span>26</span>
+            </div>
+            <div class="ctrl-warning" id="efficiency-warning">연비(전비)는 0보다 큰 값을 입력해 주세요.</div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-top">
+              <label for="fuel-price" class="ctrl-label" id="fuel-price-label">유류 단가</label>
+              <div class="num-field" style="width: 138px;">
+                <input type="number" id="fuel-price" class="num-input wide-unit" min="0" max="10000" step="10" value="1650" inputmode="numeric" />
+                <span class="num-unit" id="fuel-price-unit">원/L</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULE 03: OVERHEAD -->
+        <div class="deck-module">
+          <div class="mod-head">
+            <span class="mod-title">통행료 · 주차 · 고정비</span>
+            <span class="mod-code">MOD 03 / EXTRA</span>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-top">
+              <label for="oneway-toll" class="ctrl-label">편도 통행료</label>
+              <div class="num-field">
+                <input type="number" id="oneway-toll" class="num-input" min="0" max="100000" step="100" value="0" inputmode="numeric" />
+                <span class="num-unit">원</span>
+              </div>
+            </div>
+            <div class="key-row" data-chip-target="onewayToll">
+              <button type="button" class="key-chip" data-val="0">없음</button>
+              <button type="button" class="key-chip" data-val="1500">1,500</button>
+              <button type="button" class="key-chip" data-val="2500">2,500</button>
+              <button type="button" class="key-chip" data-val="4000">4,000</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-top">
+              <label for="monthly-parking" class="ctrl-label">월 주차비</label>
+              <div class="num-field">
+                <input type="number" id="monthly-parking" class="num-input" min="0" max="5000000" step="5000" value="0" inputmode="numeric" />
+                <span class="num-unit">원</span>
+              </div>
+            </div>
+            <div class="key-row" data-chip-target="monthlyParking">
+              <button type="button" class="key-chip" data-val="0">없음</button>
+              <button type="button" class="key-chip" data-val="50000">5만</button>
+              <button type="button" class="key-chip" data-val="100000">10만</button>
+              <button type="button" class="key-chip" data-val="150000">15만</button>
+            </div>
+          </div>
+
+          <div class="ctrl-group">
+            <div class="ctrl-top">
+              <label for="monthly-fixed" class="ctrl-label">
+                세금·보험 월 환산<span class="ctrl-optional">선택</span>
+              </label>
+              <div class="num-field">
+                <input type="number" id="monthly-fixed" class="num-input" min="0" max="5000000" step="5000" value="0" inputmode="numeric" />
+                <span class="num-unit">원</span>
+              </div>
+            </div>
+            <div class="key-row" data-chip-target="monthlyFixed">
+              <button type="button" class="key-chip" data-val="0">미포함</button>
+              <button type="button" class="key-chip" data-val="80000">8만</button>
+              <button type="button" class="key-chip" data-val="100000">10만</button>
+              <button type="button" class="key-chip" data-val="150000">15만</button>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <!-- ====================================================================
+           BAND 3: ANALYSIS & SHIFT STUDIO (영수증 명세서 × 5년 절감 곡선)
+           ==================================================================== -->
+      <div class="deck-header">
+        <div class="band-label"><span>02</span>ANALYSIS &amp; SHIFT · 항목별 명세서 및 친환경차 전환 분석</div>
+      </div>
+
+      <div class="studio-grid">
+        <!-- 좌측 패널: 항목별 영수증 명세서 + 가로 막대그래프 + 복사 -->
+        <section class="studio-panel" aria-labelledby="ledger-title">
+          <div class="panel-head">
+            <div>
+              <div class="panel-code">STATEMENT / MONTHLY BREAKDOWN</div>
+              <h2 id="ledger-title" class="panel-title">월간 항목별 비용 명세서</h2>
+            </div>
+            <span class="mono" style="font-size: 0.72rem; color: var(--ink-3);">KRW · %</span>
+          </div>
+
+          <div class="ledger-rows">
+            <div class="ledger-row">
+              <div class="ledger-line">
+                <span class="ledger-name">
+                  <span class="dot-sq" style="background: var(--c-fuel);"></span>
+                  <span id="label-fuel-item">유류비</span>
+                </span>
+                <span class="ledger-dots" aria-hidden="true"></span>
+                <span class="ledger-amount" id="val-fuel">0원</span>
+                <span class="ledger-pct" id="pct-fuel">0.0%</span>
+              </div>
+              <div class="ledger-bar-track">
+                <div class="ledger-bar-fill" id="bar-fuel" style="background: var(--c-fuel);"></div>
+              </div>
+            </div>
+
+            <div class="ledger-row">
+              <div class="ledger-line">
+                <span class="ledger-name">
+                  <span class="dot-sq" style="background: var(--c-toll);"></span>
+                  통행료 (왕복)
+                </span>
+                <span class="ledger-dots" aria-hidden="true"></span>
+                <span class="ledger-amount" id="val-toll">0원</span>
+                <span class="ledger-pct" id="pct-toll">0.0%</span>
+              </div>
+              <div class="ledger-bar-track">
+                <div class="ledger-bar-fill" id="bar-toll" style="background: var(--c-toll);"></div>
+              </div>
+            </div>
+
+            <div class="ledger-row">
+              <div class="ledger-line">
+                <span class="ledger-name">
+                  <span class="dot-sq" style="background: var(--c-parking);"></span>
+                  월 주차비
+                </span>
+                <span class="ledger-dots" aria-hidden="true"></span>
+                <span class="ledger-amount" id="val-parking">0원</span>
+                <span class="ledger-pct" id="pct-parking">0.0%</span>
+              </div>
+              <div class="ledger-bar-track">
+                <div class="ledger-bar-fill" id="bar-parking" style="background: var(--c-parking);"></div>
+              </div>
+            </div>
+
+            <div class="ledger-row">
+              <div class="ledger-line">
+                <span class="ledger-name">
+                  <span class="dot-sq" style="background: var(--c-fixed);"></span>
+                  자동차세·보험료 (월 환산)
+                </span>
+                <span class="ledger-dots" aria-hidden="true"></span>
+                <span class="ledger-amount" id="val-fixed">0원</span>
+                <span class="ledger-pct" id="pct-fixed">0.0%</span>
+              </div>
+              <div class="ledger-bar-track">
+                <div class="ledger-bar-fill" id="bar-fixed" style="background: var(--c-fixed);"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="ledger-total-box">
+            <span class="ledger-total-label">월간 총 유지비 합계</span>
+            <span class="ledger-total-val" id="ledger-total-val">0원</span>
+          </div>
+
+          <!-- 실생활 체감 환산 스트립 -->
+          <div class="reality-strip">
+            <div>
+              <div class="reality-k" id="reality-refuel-k">주유소 방문 추정</div>
+              <div class="reality-v" id="reality-refuel-v">월 0회 (50L 기준)</div>
+            </div>
+            <div>
+              <div class="reality-k">일일 왕복 변동비</div>
+              <div class="reality-v" id="reality-day-var">0원 (유류+통행료)</div>
+            </div>
+          </div>
+
+          <!-- 복사 액션 -->
+          <div class="copy-rack">
+            <button type="button" class="btn btn-primary" id="btn-copy-summary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              카톡·메모장 요약 복사
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-copy-compare">비교 포함 복사</button>
+            <button type="button" class="btn btn-ghost" id="btn-toggle-preview" aria-expanded="false" aria-controls="share-preview">
+              미리보기
+            </button>
+          </div>
+          <pre class="preview-box" id="share-preview" aria-live="polite"></pre>
+        </section>
+
+        <!-- 우측 패널: 현재 차량 vs 하이브리드/전기차 5년 누적 절감 곡선 & 손익분기 -->
+        <section class="studio-panel" aria-labelledby="shift-title">
+          <div class="panel-head">
+            <div>
+              <div class="panel-code">POWERTRAIN SHIFT / 5-YEAR TRAJECTORY</div>
+              <h2 id="shift-title" class="panel-title">하이브리드 · 전기차 전환 절감 비교</h2>
+            </div>
+            <div class="shift-tabs" role="tablist" aria-label="비교 차량 유형">
+              <button type="button" class="shift-tab active" role="tab" aria-selected="true" data-compare="hev">
+                하이브리드(HEV)
+              </button>
+              <button type="button" class="shift-tab" role="tab" aria-selected="false" data-compare="ev">
+                전기차(EV)
+              </button>
+            </div>
+          </div>
+
+          <!-- 월 절감액 핵심 바 -->
+          <div class="saving-headline-bar" id="savings-banner">
+            <div>
+              <div class="saving-eyebrow" id="savings-eyebrow">하이브리드(HEV) 전환 시 월 절감액</div>
+              <div class="saving-figure">
+                <span class="saving-big" id="cmp-monthly-saving">월 0원 절감</span>
+                <span class="saving-rate" id="cmp-saving-rate">0%</span>
+              </div>
+            </div>
+            <div class="saving-horizons">
+              <div class="sh-item">
+                <span>1 YEAR</span>
+                <strong id="cmp-yearly-saving">0원</strong>
+              </div>
+              <div class="sh-item">
+                <span>3 YEARS</span>
+                <strong id="cmp-3y-saving">0원</strong>
+              </div>
+              <div class="sh-item">
+                <span>5 YEARS</span>
+                <strong id="cmp-5y-saving">0원</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 0~5년 누적 에너지 비용 꺾은선 & 절감 구간 SVG 차트 -->
+          <div class="trajectory-wrap">
+            <div class="traj-top">
+              <div class="traj-legend">
+                <span><i class="dot-sq" style="background: var(--c-fuel);"></i><em id="legend-current" style="font-style:normal;">현재 차량</em></span>
+                <span><i class="dot-sq" style="background: var(--emerald);"></i><em id="legend-target" style="font-style:normal;">하이브리드</em></span>
+              </div>
+              <span class="traj-year-inspect" id="traj-year-inspect">3년차 누적 차이: -0원</span>
+            </div>
+
+            <svg
+              id="trajectory-svg"
+              class="trajectory-svg"
+              viewBox="0 0 480 184"
+              role="img"
+              aria-label="현재 차량과 비교 차량의 1년에서 5년 누적 유류비 추이 및 절감 구간 그래프"
+            ></svg>
+
+            <div class="year-selector" id="year-selector" role="group" aria-label="조회 연차 선택">
+              <button type="button" class="yr-btn" data-year="1">1년차</button>
+              <button type="button" class="yr-btn" data-year="2">2년차</button>
+              <button type="button" class="yr-btn active" data-year="3">3년차</button>
+              <button type="button" class="yr-btn" data-year="4">4년차</button>
+              <button type="button" class="yr-btn" data-year="5">5년차</button>
+            </div>
+          </div>
+
+          <!-- 차량가 차액 손익분기(회수 기간) 시뮬레이터 -->
+          <div class="payback-box">
+            <div class="payback-top">
+              <span class="payback-label">차량가 차액 회수 기간 (유류비 절감 기준)</span>
+              <span class="payback-result" id="payback-result">약 0년 소요</span>
+            </div>
+            <div class="key-row" id="payback-chips" style="margin-top: 0;">
+              <button type="button" class="key-chip" data-gap="3000000">차액 300만</button>
+              <button type="button" class="key-chip active" data-gap="4000000">차액 400만</button>
+              <button type="button" class="key-chip" data-gap="6000000">차액 600만</button>
+              <button type="button" class="key-chip" data-gap="10000000">차액 1,000만</button>
+            </div>
+          </div>
+
+          <!-- 비교 가정치 미세 조정 -->
+          <details class="assumption-drawer">
+            <summary>
+              <span id="assumption-summary-text">비교 가정치 설정 (18.5 km/L · 1,650원/L)</span>
+              <span class="mono" style="font-size: 0.72rem; color: var(--ink-3);">EDIT ▾</span>
+            </summary>
+            <div class="assumption-inputs">
+              <div class="ctrl-group">
+                <div class="ctrl-top">
+                  <label for="cmp-efficiency" class="ctrl-label" id="cmp-eff-label">하이브리드 연비</label>
+                </div>
+                <div class="num-field full">
+                  <input type="number" id="cmp-efficiency" class="num-input wide-unit" min="0.1" max="100" step="0.1" value="18.5" inputmode="decimal" />
+                  <span class="num-unit" id="cmp-eff-unit">km/L</span>
+                </div>
+              </div>
+              <div class="ctrl-group">
+                <div class="ctrl-top">
+                  <label for="cmp-price" class="ctrl-label" id="cmp-price-label">휘발유 단가</label>
+                </div>
+                <div class="num-field full">
+                  <input type="number" id="cmp-price" class="num-input wide-unit" min="0" max="10000" step="10" value="1650" inputmode="numeric" />
+                  <span class="num-unit" id="cmp-price-unit">원/L</span>
+                </div>
+              </div>
+            </div>
+            <div class="key-row" id="ev-charge-chips" style="display: none; margin-top: 10px;">
+              <button type="button" class="key-chip" data-ev-price="270">완속 270원</button>
+              <button type="button" class="key-chip" data-ev-price="340">급속 340원</button>
+              <button type="button" class="key-chip" data-ev-price="420">초급속 420원</button>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <!--
+        ======================================================================
+        [AD SLOT: 결과 하단 배너 영역 - Google AdSense / Kakao AdFit]
+        분석 결과와 하단 가이드 사이에 자연스럽게 배치되는 고효율 배너 슬롯입니다.
+        ======================================================================
+      -->
+      <div class="ad-slot" id="ad-tool-bottom" aria-label="결과 하단 광고 영역"></div>
+
+      <!-- ====================================================================
+           BAND 4: EDITORIAL GUIDE, TIPS & FAQ
+           ==================================================================== -->
+      <section class="editorial-band" aria-label="계산 기준, 유류비 절약 팁 및 자주 묻는 질문">
+        <div class="deck-header">
+          <div class="band-label"><span>03</span>REFERENCE · 계산 기준 · 절약 전략 · FAQ</div>
+        </div>
+
+        <div class="editorial-grid">
+          <article class="editorial-cell">
+            <h2>출퇴근 유류비·월간 유지비 계산 기준</h2>
+            <p>
+              본 계산기는 자가용으로 출퇴근하는 직장인·자영업자·장거리 통근자가 실제 체감하는 월간·연간 차량 지출을 정확히 파악할 수 있도록 설계되었습니다. 단순 기름값만 보는 것이 아니라 왕복 고속도로 통행료, 회사·거주지 월 주차비, 자동차세와 자동차보험료의 월 환산액까지 통합해 1km당 주행 원가와 항목별 비중을 실시간 계기판과 명세서로 한눈에 보여줍니다.
+            </p>
+            <table class="formula-table" aria-label="출퇴근 비용 계산 공식">
+              <tbody>
+                <tr>
+                  <th>왕복 일일 거리</th>
+                  <td>편도 거리 × 2</td>
+                </tr>
+                <tr>
+                  <th>월 주행거리</th>
+                  <td>왕복 일일 거리 × 월 출근 일수</td>
+                </tr>
+                <tr>
+                  <th>월 유류(충전)비</th>
+                  <td>(월 주행거리 ÷ 차량 연비) × 유종 단가</td>
+                </tr>
+                <tr>
+                  <th>월 통행료</th>
+                  <td>편도 통행료 × 2 × 월 출근 일수</td>
+                </tr>
+                <tr>
+                  <th>월간 총 유지비</th>
+                  <td>유류비 + 통행료 + 주차비 + 자동차세·보험료 월 환산액</td>
+                </tr>
+                <tr>
+                  <th>일 평균 · 연간 비용</th>
+                  <td>월간 총 유지비 ÷ 출근 일수 / 월간 총 유지비 × 12</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              하이브리드(HEV)와 전기차(EV) 전환 비교는 현재 입력한 월 주행거리와 동일한 조건에서 1년~5년 누적 에너지 비용 추이와 절감 구간을 시뮬레이션합니다. 기본값으로 하이브리드는 18.5 km/L(휘발유 1,650원/L), 전기차는 5.5 km/kWh(충전 단가 340원/kWh)를 제공하며, 가정치 설정과 차량가 차액 회수 기간을 조절해 실질적인 교체 손익분기점을 따져볼 수 있습니다.
+            </p>
+          </article>
+
+          <article class="editorial-cell">
+            <h2>장거리·도심 출퇴근 유류비 절약 실전 팁</h2>
+            <ol class="tips-ol">
+              <li>
+                <div>
+                  <strong>출퇴근 시간대 하이패스·통행료 할인 챙기기:</strong> 경차(1,000cc 미만)와 전기차·수소차는 고속도로 통행료 할인이 적용되며, 한국도로공사 출퇴근 시간대(오전 5~9시, 오후 6~10시) 20km 미만 진출입 구간은 최대 20~50% 할인 혜택을 받을 수 있습니다.
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>정속 주행과 타이어 공기압 관리:</strong> 고속도로에서 시속 100km 내외의 경제 속도를 유지하면 시속 120km 이상 주행 대비 연비가 평균 10~15% 개선됩니다. 타이어 공기압이 적정치보다 10% 낮아질 때마다 구름 저항이 커져 연료 소비가 약 2~3% 증가하므로 계절이 바뀔 때마다 점검하는 것이 좋습니다.
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>트렁크 불필요한 적재물 정리 및 공회전 줄이기:</strong> 차량 무게가 50kg 늘어날 때마다 도심 연비가 약 2% 하락합니다. 골프백·캠핑용품 등 상시 사용하지 않는 짐을 비우고, 1분 이상 정차 시 ISG(오토 스톱앤고) 기능을 활용하면 도심 출퇴근 연료 소모를 눈에 띄게 줄일 수 있습니다.
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>주유 할인 카드·알뜰주유소·오피넷 활용:</strong> 월 주유 금액이 25만 원 이상인 장거리 통근자라면 리터당 60~150원 할인되는 주유 특화 신용카드나 지역 알뜰주유소·셀프주유소를 결합해 연 15만~30만 원 이상의 체감 유지비를 절감할 수 있습니다.
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>차량 교체 전 3~5년 누적 절감액과 차량 가격 차액 비교:</strong> 월 주행거리가 1,500~2,000km 이상이라면 하이브리드나 전기차 전환 시 에너지 비용만으로도 3년간 350만~600만 원 이상 절약되는 경우가 많습니다. 상단의 회수 기간 시뮬레이터로 차량가 차액과 보유 기간을 함께 비교해 판단하는 것이 합리적입니다.
+                </div>
+              </li>
+            </ol>
+          </article>
+        </div>
+
+        <article class="faq-box">
+          <div class="faq-head">
+            <h2>자주 묻는 질문 (FAQ)</h2>
+            <span class="mono" style="font-size: 0.72rem; color: var(--ink-3);">04 QUESTIONS</span>
+          </div>
+
+          <details class="faq-item" open>
+            <summary>Q1. 공인 복합연비와 실제 출퇴근 연비는 어느 정도 차이가 나나요?</summary>
+            <div class="faq-body">
+              차량 제원표에 표기된 공인 복합연비는 표준 시험 모드에서 측정된 수치이므로, 신호 대기와 가감속이 잦은 도심 출퇴근 환경에서는 공인 연비보다 약 10~20% 낮게 나오는 경우가 흔합니다. 반대로 정체가 적은 자동차전용도로나 고속도로 비중이 70% 이상이라면 공인 고속도로 연비 이상이 나오기도 합니다. 가장 정확한 계산을 위해서는 최근 2~3회 가득 주유한 뒤 주행거리 ÷ 주유량으로 구한 실연비나 계기판 장기 누적 연비를 입력하는 것을 권장합니다.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Q2. 전기차는 연비와 단가를 어떤 기준으로 입력하면 되나요?</summary>
+            <div class="faq-body">
+              유종 선택에서 ‘전기’를 클릭하면 연비 입력란과 눈금 슬라이더가 자동으로 전비(km/kWh)로, 단가 입력란이 충전 단가(원/kWh)로 전환됩니다. 계절별 온도 영향이 큰 전기차 특성상 봄·가을에는 6.0~7.0 km/kWh가 나오더라도 겨울철 히터 가동 시 4.0~4.8 km/kWh까지 떨어질 수 있으므로 연평균 기준 5.0~5.5 km/kWh를 넣으면 무난합니다. 충전 단가는 아파트 완속 위주라면 250~330원/kWh, 외부 급속 충전 위주라면 340~430원/kWh로 설정해 비교해 보세요.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Q3. 자동차세·보험료 월 환산액은 꼭 입력해야 하나요?</summary>
+            <div class="faq-body">
+              순수하게 ‘출퇴근에 직접 나가는 변동비(기름값·통행료·주차비)’만 확인하고 싶다면 자동차세·보험료 항목을 ‘미포함(0원)’으로 두셔도 됩니다. 반면 대중교통 이용이나 회사 근처 자취(월세)와 자가용 출퇴근을 비교할 때는 연간 자동차세(1월 연납 할인 적용액)와 연간 자동차보험료를 더해 12로 나눈 금액을 함께 입력해야 실제 월 고정 지출을 놓치지 않고 비교할 수 있습니다.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Q4. 입력한 수치와 계산 기록은 외부 서버에 저장되나요?</summary>
+            <div class="faq-body">
+              아닙니다. my-tools의 모든 도구는 백엔드 서버나 외부 API 호출 없이 사용자의 웹 브라우저 안에서 100% 로컬로 동작합니다. 입력하신 거리·연비·유류비 정보는 다음 방문 시 다시 입력하는 번거로움을 줄이기 위해 본인 브라우저의 localStorage에만 저장되며, 상단의 ‘초기화’ 버튼을 클릭하면 언제든 즉시 삭제할 수 있습니다.
+            </div>
+          </details>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <!-- 모바일 하단 미니 계기판 HUD -->
+  <div class="mobile-hud" aria-label="실시간 월간 유지비 요약">
+    <div>
+      <div class="mobile-hud-k">MONTHLY TOTAL</div>
+      <div class="mobile-hud-v" id="mobile-hud-monthly">₩0</div>
+    </div>
+    <button type="button" class="mobile-hud-btn" id="mobile-hud-top">계기판 보기 ↑</button>
+  </div>
+
+  <!-- 공통 푸터 -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">my-tools</div>
+        <p class="footer-note">
+          본 계산 결과는 입력값 기반 참고용 추정치이며, 실제 주행 습관·도로 정체·계절·유가 변동에 따라 달라질 수 있습니다.
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="../../index.html">허브 홈</a>
+        <a href="./index.html">출퇴근 유류비 계산기</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../assets/common.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'commute-cost-v1';
+
+      const FUEL_META = {
+        gasoline: {
+          name: '휘발유',
+          defaultPrice: 1650,
+          defaultEff: 12.0,
+          effLabel: '차량 연비',
+          effUnit: 'km/L',
+          priceLabel: '유류 단가',
+          priceUnit: '원/L',
+          useUnit: 'L',
+          costItemLabel: '유류비',
+          odoLabel: '월 연료 사용량',
+          tankSize: 50,
+          tankWord: '주유',
+          slider: { min: 4, max: 26, step: 0.5, ticks: ['4', '10', '16', '22', '26'] }
+        },
+        diesel: {
+          name: '경유',
+          defaultPrice: 1520,
+          defaultEff: 14.0,
+          effLabel: '차량 연비',
+          effUnit: 'km/L',
+          priceLabel: '유류 단가',
+          priceUnit: '원/L',
+          useUnit: 'L',
+          costItemLabel: '유류비',
+          odoLabel: '월 연료 사용량',
+          tankSize: 55,
+          tankWord: '주유',
+          slider: { min: 5, max: 26, step: 0.5, ticks: ['5', '10', '15', '20', '26'] }
+        },
+        lpg: {
+          name: 'LPG',
+          defaultPrice: 1050,
+          defaultEff: 9.0,
+          effLabel: '차량 연비',
+          effUnit: 'km/L',
+          priceLabel: '유류 단가',
+          priceUnit: '원/L',
+          useUnit: 'L',
+          costItemLabel: '유류비',
+          odoLabel: '월 가스 사용량',
+          tankSize: 55,
+          tankWord: '충전',
+          slider: { min: 4, max: 18, step: 0.5, ticks: ['4', '8', '11', '14', '18'] }
+        },
+        ev: {
+          name: '전기',
+          defaultPrice: 340,
+          defaultEff: 5.5,
+          effLabel: '차량 전비',
+          effUnit: 'km/kWh',
+          priceLabel: '충전 단가',
+          priceUnit: '원/kWh',
+          useUnit: 'kWh',
+          costItemLabel: '충전비',
+          odoLabel: '월 전력 소비량',
+          tankSize: 70,
+          tankWord: '완충',
+          slider: { min: 2.5, max: 9.0, step: 0.1, ticks: ['2.5', '4.0', '5.5', '7.0', '9.0'] }
+        }
+      };
+
+      const COMPARE_DEFAULTS = {
+        hev: {
+          name: '하이브리드(HEV)',
+          effLabel: '하이브리드 연비',
+          effUnit: 'km/L',
+          priceLabel: '휘발유 단가',
+          priceUnit: '원/L',
+          eff: 18.5,
+          price: 1650,
+          costNoun: '유류비'
+        },
+        ev: {
+          name: '전기차(EV)',
+          effLabel: '전기차 전비',
+          effUnit: 'km/kWh',
+          priceLabel: '충전 단가',
+          priceUnit: '원/kWh',
+          eff: 5.5,
+          price: 340,
+          costNoun: '충전비'
+        }
+      };
+
+      function getDefaultState() {
+        return {
+          onewayKm: 50,
+          workDays: 22,
+          fuelType: 'gasoline',
+          efficiency: 12,
+          fuelPrice: 1650,
+          onewayToll: 0,
+          monthlyParking: 0,
+          monthlyFixed: 0,
+          compareMode: 'hev',
+          selectedYear: 3,
+          paybackGap: 4000000,
+          compareAssumptions: {
+            hev: { eff: 18.5, price: 1650 },
+            ev: { eff: 5.5, price: 340 }
+          }
+        };
+      }
+
+      let state = getDefaultState();
+      const saved = window.MyTools ? window.MyTools.storage.load(STORAGE_KEY, null) : null;
+      if (saved && typeof saved === 'object') {
+        state = Object.assign(getDefaultState(), saved);
+        if (!FUEL_META[state.fuelType]) state.fuelType = 'gasoline';
+        if (!COMPARE_DEFAULTS[state.compareMode]) state.compareMode = 'hev';
+        if (![1, 2, 3, 4, 5].includes(Number(state.selectedYear))) state.selectedYear = 3;
+        if (!Number.isFinite(Number(state.paybackGap)) || Number(state.paybackGap) <= 0) {
+          state.paybackGap = 4000000;
+        }
+        state.compareAssumptions = Object.assign(
+          {
+            hev: { eff: 18.5, price: 1650 },
+            ev: { eff: 5.5, price: 340 }
+          },
+          saved.compareAssumptions || {}
+        );
+      }
+
+      const els = {
+        cockpitTop: document.getElementById('cockpit-top'),
+        onewayKm: document.getElementById('oneway-km'),
+        onewayKmRange: document.getElementById('oneway-km-range'),
+        workDays: document.getElementById('work-days'),
+        workDaysRange: document.getElementById('work-days-range'),
+        efficiency: document.getElementById('efficiency'),
+        efficiencyRange: document.getElementById('efficiency-range'),
+        efficiencyScale: document.getElementById('efficiency-scale'),
+        fuelPrice: document.getElementById('fuel-price'),
+        onewayToll: document.getElementById('oneway-toll'),
+        monthlyParking: document.getElementById('monthly-parking'),
+        monthlyFixed: document.getElementById('monthly-fixed'),
+
+        efficiencyLabel: document.getElementById('efficiency-label'),
+        efficiencyUnit: document.getElementById('efficiency-unit'),
+        efficiencyWarning: document.getElementById('efficiency-warning'),
+        fuelPriceLabel: document.getElementById('fuel-price-label'),
+        fuelPriceUnit: document.getElementById('fuel-price-unit'),
+
+        fuelKeys: Array.prototype.slice.call(document.querySelectorAll('.fuel-key')),
+        presetLong: document.getElementById('preset-long'),
+        presetCity: document.getElementById('preset-city'),
+        presetReset: document.getElementById('preset-reset'),
+
+        resultSummaryLine: document.getElementById('result-summary-line'),
+        outMonthlyCost: document.getElementById('out-monthly-cost'),
+        outKmCost: document.getElementById('out-km-cost'),
+        outDailyCost: document.getElementById('out-daily-cost'),
+        outDailySub: document.getElementById('out-daily-sub'),
+        outYearlyCost: document.getElementById('out-yearly-cost'),
+        odoEnergyLabel: document.getElementById('odo-energy-label'),
+        fuelConsumptionBadge: document.getElementById('fuel-consumption-badge'),
+        odoRefuelHint: document.getElementById('odo-refuel-hint'),
+
+        routeMetaphor: document.getElementById('route-metaphor'),
+        svgOnewayLabel: document.getElementById('svg-oneway-label'),
+        outDailyKm: document.getElementById('out-daily-km'),
+        outMonthlyKm: document.getElementById('out-monthly-km'),
+        outYearlyKm: document.getElementById('out-yearly-km'),
+
+        ribbonFuel: document.getElementById('ribbon-fuel'),
+        ribbonToll: document.getElementById('ribbon-toll'),
+        ribbonParking: document.getElementById('ribbon-parking'),
+        ribbonFixed: document.getElementById('ribbon-fixed'),
+        ribbonFuelName: document.getElementById('ribbon-fuel-name'),
+        ribbonFuelPct: document.getElementById('ribbon-fuel-pct'),
+        ribbonTollPct: document.getElementById('ribbon-toll-pct'),
+        ribbonParkingPct: document.getElementById('ribbon-parking-pct'),
+        ribbonFixedPct: document.getElementById('ribbon-fixed-pct'),
+
+        labelFuelItem: document.getElementById('label-fuel-item'),
+        valFuel: document.getElementById('val-fuel'),
+        pctFuel: document.getElementById('pct-fuel'),
+        barFuel: document.getElementById('bar-fuel'),
+
+        valToll: document.getElementById('val-toll'),
+        pctToll: document.getElementById('pct-toll'),
+        barToll: document.getElementById('bar-toll'),
+
+        valParking: document.getElementById('val-parking'),
+        pctParking: document.getElementById('pct-parking'),
+        barParking: document.getElementById('bar-parking'),
+
+        valFixed: document.getElementById('val-fixed'),
+        pctFixed: document.getElementById('pct-fixed'),
+        barFixed: document.getElementById('bar-fixed'),
+
+        ledgerTotalVal: document.getElementById('ledger-total-val'),
+        realityRefuelK: document.getElementById('reality-refuel-k'),
+        realityRefuelV: document.getElementById('reality-refuel-v'),
+        realityDayVar: document.getElementById('reality-day-var'),
+
+        btnCopySummary: document.getElementById('btn-copy-summary'),
+        btnCopyCompare: document.getElementById('btn-copy-compare'),
+        btnTogglePreview: document.getElementById('btn-toggle-preview'),
+        sharePreview: document.getElementById('share-preview'),
+
+        shiftTabs: Array.prototype.slice.call(document.querySelectorAll('.shift-tab')),
+        savingsBanner: document.getElementById('savings-banner'),
+        savingsEyebrow: document.getElementById('savings-eyebrow'),
+        cmpMonthlySaving: document.getElementById('cmp-monthly-saving'),
+        cmpSavingRate: document.getElementById('cmp-saving-rate'),
+        cmpYearlySaving: document.getElementById('cmp-yearly-saving'),
+        cmp3ySaving: document.getElementById('cmp-3y-saving'),
+        cmp5ySaving: document.getElementById('cmp-5y-saving'),
+
+        legendCurrent: document.getElementById('legend-current'),
+        legendTarget: document.getElementById('legend-target'),
+        trajYearInspect: document.getElementById('traj-year-inspect'),
+        trajectorySvg: document.getElementById('trajectory-svg'),
+        yearSelector: document.getElementById('year-selector'),
+
+        paybackResult: document.getElementById('payback-result'),
+        paybackChips: document.getElementById('payback-chips'),
+
+        assumptionSummaryText: document.getElementById('assumption-summary-text'),
+        cmpEffLabel: document.getElementById('cmp-eff-label'),
+        cmpEffUnit: document.getElementById('cmp-eff-unit'),
+        cmpEfficiency: document.getElementById('cmp-efficiency'),
+        cmpPriceLabel: document.getElementById('cmp-price-label'),
+        cmpPriceUnit: document.getElementById('cmp-price-unit'),
+        cmpPrice: document.getElementById('cmp-price'),
+        evChargeChips: document.getElementById('ev-charge-chips'),
+
+        mobileHudMonthly: document.getElementById('mobile-hud-monthly'),
+        mobileHudTop: document.getElementById('mobile-hud-top')
+      };
+
+      const fmtNum = window.MyTools.formatNumber;
+      const fmtWon = window.MyTools.formatWon;
+      const fmtCompact = window.MyTools.formatCompactWon;
+      const paintRange = window.MyTools.paintRange;
+
+      function numVal(val, fallback) {
+        const n = parseFloat(val);
+        return Number.isFinite(n) && n >= 0 ? n : (fallback || 0);
+      }
+
+      function clampSlider(el, value) {
+        const min = parseFloat(el.min);
+        const max = parseFloat(el.max);
+        const n = parseFloat(value);
+        el.value = !Number.isFinite(n) ? min : Math.min(max, Math.max(min, n));
+        paintRange(el);
+      }
+
+      function syncFuelUI() {
+        const meta = FUEL_META[state.fuelType];
+        els.fuelKeys.forEach(function (btn) {
+          const active = btn.getAttribute('data-fuel') === state.fuelType;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+        els.efficiencyLabel.textContent = meta.effLabel;
+        els.efficiencyUnit.textContent = meta.effUnit;
+        els.fuelPriceLabel.textContent = meta.priceLabel;
+        els.fuelPriceUnit.textContent = meta.priceUnit;
+        els.labelFuelItem.textContent = meta.costItemLabel;
+        els.ribbonFuelName.textContent = meta.costItemLabel;
+        els.odoEnergyLabel.textContent = meta.odoLabel;
+
+        els.efficiencyRange.min = meta.slider.min;
+        els.efficiencyRange.max = meta.slider.max;
+        els.efficiencyRange.step = meta.slider.step;
+        els.efficiencyScale.innerHTML = meta.slider.ticks
+          .map(function (t) { return '<span>' + t + '</span>'; })
+          .join('');
+      }
+
+      function syncCompareUI() {
+        const mode = state.compareMode;
+        const meta = COMPARE_DEFAULTS[mode];
+        const curr = state.compareAssumptions[mode];
+
+        els.shiftTabs.forEach(function (tab) {
+          const active = tab.getAttribute('data-compare') === mode;
+          tab.classList.toggle('active', active);
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        els.cmpEffLabel.textContent = meta.effLabel;
+        els.cmpEffUnit.textContent = meta.effUnit;
+        els.cmpPriceLabel.textContent = meta.priceLabel;
+        els.cmpPriceUnit.textContent = meta.priceUnit;
+        els.cmpEfficiency.value = curr.eff;
+        els.cmpPrice.value = curr.price;
+        els.evChargeChips.style.display = mode === 'ev' ? 'flex' : 'none';
+      }
+
+      function syncChipStates() {
+        document.querySelectorAll('.key-row[data-chip-target]').forEach(function (group) {
+          const key = group.getAttribute('data-chip-target');
+          const curr = Number(state[key]);
+          group.querySelectorAll('.key-chip').forEach(function (chip) {
+            chip.classList.toggle('active', Number.isFinite(curr) && curr === Number(chip.getAttribute('data-val')));
+          });
+        });
+
+        els.yearSelector.querySelectorAll('.yr-btn').forEach(function (btn) {
+          btn.classList.toggle('active', Number(btn.getAttribute('data-year')) === Number(state.selectedYear));
+        });
+
+        els.paybackChips.querySelectorAll('.key-chip').forEach(function (chip) {
+          chip.classList.toggle('active', Number(chip.getAttribute('data-gap')) === Number(state.paybackGap));
+        });
+
+        if (state.compareMode === 'ev') {
+          const evPrice = Number(state.compareAssumptions.ev.price);
+          els.evChargeChips.querySelectorAll('.key-chip').forEach(function (chip) {
+            chip.classList.toggle('active', Number(chip.getAttribute('data-ev-price')) === evPrice);
+          });
+        }
+      }
+
+      function syncInputsFromState() {
+        syncFuelUI();
+
+        els.onewayKm.value = state.onewayKm;
+        els.workDays.value = state.workDays;
+        els.efficiency.value = state.efficiency;
+        els.fuelPrice.value = state.fuelPrice;
+        els.onewayToll.value = state.onewayToll;
+        els.monthlyParking.value = state.monthlyParking;
+        els.monthlyFixed.value = state.monthlyFixed;
+
+        clampSlider(els.onewayKmRange, state.onewayKm);
+        clampSlider(els.workDaysRange, state.workDays);
+        clampSlider(els.efficiencyRange, state.efficiency);
+
+        syncCompareUI();
+        syncChipStates();
+      }
+
+      function computeMetrics() {
+        const onewayKm = numVal(state.onewayKm, 0);
+        const workDays = Math.min(31, Math.max(0, Math.round(numVal(state.workDays, 0))));
+        const efficiency = parseFloat(state.efficiency);
+        const validEff = Number.isFinite(efficiency) && efficiency > 0;
+        const fuelPrice = numVal(state.fuelPrice, 0);
+        const onewayToll = numVal(state.onewayToll, 0);
+        const monthlyParking = numVal(state.monthlyParking, 0);
+        const monthlyFixed = numVal(state.monthlyFixed, 0);
+
+        const dailyKm = onewayKm * 2;
+        const monthlyKm = dailyKm * workDays;
+        const yearlyKm = monthlyKm * 12;
+
+        const monthlyFuelUnits = validEff ? monthlyKm / efficiency : 0;
+        const monthlyFuelCost = monthlyFuelUnits * fuelPrice;
+        const monthlyTollCost = onewayToll * 2 * workDays;
+        const monthlyTotal = monthlyFuelCost + monthlyTollCost + monthlyParking + monthlyFixed;
+        const dailyCost = workDays > 0 ? monthlyTotal / workDays : 0;
+        const dailyVariable = workDays > 0 ? (monthlyFuelCost + monthlyTollCost) / workDays : 0;
+        const yearlyTotal = monthlyTotal * 12;
+        const costPerKm = monthlyKm > 0 ? monthlyTotal / monthlyKm : 0;
+
+        const cmpMode = state.compareMode;
+        const cmpInput = state.compareAssumptions[cmpMode];
+        const cmpEff = parseFloat(cmpInput.eff);
+        const cmpPrice = numVal(cmpInput.price, 0);
+        const cmpFuelCost = Number.isFinite(cmpEff) && cmpEff > 0
+          ? (monthlyKm / cmpEff) * cmpPrice
+          : 0;
+        const monthlySaving = monthlyFuelCost - cmpFuelCost;
+        const savingRate = monthlyFuelCost > 0 ? (monthlySaving / monthlyFuelCost) * 100 : 0;
+
+        return {
+          onewayKm: onewayKm,
+          workDays: workDays,
+          efficiency: validEff ? efficiency : 0,
+          validEff: validEff,
+          fuelPrice: fuelPrice,
+          onewayToll: onewayToll,
+          dailyKm: dailyKm,
+          monthlyKm: monthlyKm,
+          yearlyKm: yearlyKm,
+          monthlyFuelUnits: monthlyFuelUnits,
+          monthlyFuelCost: monthlyFuelCost,
+          monthlyTollCost: monthlyTollCost,
+          monthlyParking: monthlyParking,
+          monthlyFixed: monthlyFixed,
+          monthlyTotal: monthlyTotal,
+          dailyCost: dailyCost,
+          dailyVariable: dailyVariable,
+          yearlyTotal: yearlyTotal,
+          costPerKm: costPerKm,
+          cmpMode: cmpMode,
+          cmpEff: Number.isFinite(cmpEff) && cmpEff > 0 ? cmpEff : 0,
+          cmpPrice: cmpPrice,
+          cmpFuelCost: cmpFuelCost,
+          monthlySaving: monthlySaving,
+          yearlySaving: monthlySaving * 12,
+          threeYearSaving: monthlySaving * 36,
+          fiveYearSaving: monthlySaving * 60,
+          savingRate: savingRate
+        };
+      }
+
+      // 0~5년 누적 에너지 비용 Area-Gap SVG 차트 렌더링
+      function renderTrajectoryChart(m) {
+        const svg = els.trajectorySvg;
+        const left = 54;
+        const right = 456;
+        const top = 18;
+        const bottom = 152;
+        const plotW = right - left;
+        const plotH = bottom - top;
+
+        const curr5 = m.monthlyFuelCost * 60;
+        const cmp5 = m.cmpFuelCost * 60;
+        const maxVal = Math.max(curr5, cmp5, 100000);
+
+        function xForYear(yr) {
+          return left + (yr / 5) * plotW;
+        }
+        function yForVal(val) {
+          return bottom - (val / maxVal) * plotH;
+        }
+
+        const selYr = Number(state.selectedYear) || 3;
+        let out = '';
+
+        // 빗금 패턴 정의 (절감 구간 시각화)
+        out +=
+          '<defs>' +
+            '<pattern id="gap-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+              '<line x1="0" y1="0" x2="0" y2="6" stroke="' + (m.monthlySaving >= 0 ? 'rgba(10,143,99,0.28)' : 'rgba(201,115,18,0.28)') + '" stroke-width="2" />' +
+            '</pattern>' +
+          '</defs>';
+
+        // 수평 눈금선 & Y축 라벨 (0%, 50%, 100%)
+        [0, 0.5, 1].forEach(function (ratio) {
+          const y = bottom - ratio * plotH;
+          const v = maxVal * ratio;
+          out +=
+            '<line x1="' + left + '" y1="' + y.toFixed(1) + '" x2="' + right + '" y2="' + y.toFixed(1) + '" ' +
+            'stroke="' + (ratio === 0 ? '#111214' : '#dedbd3') + '" ' +
+            (ratio > 0 ? 'stroke-dasharray="3 3" ' : '') + 'stroke-width="1" />';
+          out +=
+            '<text x="' + (left - 8) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" ' +
+            'font-family="JetBrains Mono, monospace" font-size="9.5" fill="#83868d">' +
+            (ratio === 0 ? '0' : fmtCompact(v)) +
+            '</text>';
+        });
+
+        // 0~5년 영역 쉐이딩 (절감 구간)
+        const x0 = xForYear(0).toFixed(1);
+        const y0 = yForVal(0).toFixed(1);
+        const x5 = xForYear(5).toFixed(1);
+        const yCurr5 = yForVal(curr5).toFixed(1);
+        const yCmp5 = yForVal(cmp5).toFixed(1);
+
+        out +=
+          '<polygon points="' + x0 + ',' + y0 + ' ' + x5 + ',' + yCurr5 + ' ' + x5 + ',' + yCmp5 + '" ' +
+          'fill="url(#gap-hatch)" />';
+        out +=
+          '<polygon points="' + x0 + ',' + y0 + ' ' + x5 + ',' + yCurr5 + ' ' + x5 + ',' + yCmp5 + '" ' +
+          'fill="' + (m.monthlySaving >= 0 ? 'rgba(10,143,99,0.09)' : 'rgba(201,115,18,0.10)') + '" />';
+
+        // 선택 연차 수직 가이드라인
+        const xSel = xForYear(selYr);
+        const ySelCurr = yForVal(m.monthlyFuelCost * selYr * 12);
+        const ySelCmp = yForVal(m.cmpFuelCost * selYr * 12);
+        out +=
+          '<line x1="' + xSel.toFixed(1) + '" y1="' + top + '" x2="' + xSel.toFixed(1) + '" y2="' + bottom + '" ' +
+          'stroke="#111214" stroke-width="1" stroke-dasharray="2 2" opacity="0.55" />';
+
+        // 현재 차량 라인 & 비교 차량 라인
+        out +=
+          '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + x5 + '" y2="' + yCurr5 + '" ' +
+          'stroke="#e8451e" stroke-width="2.4" />';
+        out +=
+          '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + x5 + '" y2="' + yCmp5 + '" ' +
+          'stroke="#0a8f63" stroke-width="2.4" />';
+
+        // 각 연차 포인트 + X축 라벨
+        [1, 2, 3, 4, 5].forEach(function (yr) {
+          const x = xForYear(yr);
+          const yc = yForVal(m.monthlyFuelCost * yr * 12);
+          const yt = yForVal(m.cmpFuelCost * yr * 12);
+          const isSel = yr === selYr;
+
+          out +=
+            '<circle cx="' + x.toFixed(1) + '" cy="' + yc.toFixed(1) + '" r="' + (isSel ? '5' : '3') + '" ' +
+            'fill="#e8451e" stroke="#ffffff" stroke-width="1.5" />';
+          out +=
+            '<circle cx="' + x.toFixed(1) + '" cy="' + yt.toFixed(1) + '" r="' + (isSel ? '5' : '3') + '" ' +
+            'fill="#0a8f63" stroke="#ffffff" stroke-width="1.5" />';
+
+          out +=
+            '<text x="' + x.toFixed(1) + '" y="170" text-anchor="middle" ' +
+            'font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="' + (isSel ? '700' : '500') + '" ' +
+            'fill="' + (isSel ? '#111214' : '#83868d') + '">' + yr + 'Y</text>';
+        });
+
+        // 선택 연차의 양쪽 값 라벨 (겹침 방지 처리)
+        const currSelVal = m.monthlyFuelCost * selYr * 12;
+        const cmpSelVal = m.cmpFuelCost * selYr * 12;
+        const anchor = selYr >= 5 ? 'end' : 'start';
+        const dx = selYr >= 5 ? -8 : 8;
+        const closeTogether = Math.abs(ySelCurr - ySelCmp) < 16;
+        const labelCurrY = closeTogether ? Math.min(ySelCurr, ySelCmp) - 5 : ySelCurr - 4;
+        const labelCmpY = closeTogether ? Math.max(ySelCurr, ySelCmp) + 12 : ySelCmp + 12;
+
+        out +=
+          '<text x="' + (xSel + dx).toFixed(1) + '" y="' + labelCurrY.toFixed(1) + '" text-anchor="' + anchor + '" ' +
+          'font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#e8451e">' +
+          fmtCompact(currSelVal) + '</text>';
+        out +=
+          '<text x="' + (xSel + dx).toFixed(1) + '" y="' + labelCmpY.toFixed(1) + '" text-anchor="' + anchor + '" ' +
+          'font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0a8f63">' +
+          fmtCompact(cmpSelVal) + '</text>';
+
+        svg.innerHTML = out;
+
+        // 상단 선택 연차 요약 문구 업데이트
+        const selDiff = currSelVal - cmpSelVal;
+        if (Math.round(selDiff) > 0) {
+          els.trajYearInspect.style.color = 'var(--emerald)';
+          els.trajYearInspect.textContent = selYr + '년차 누적 절감: -' + fmtCompact(selDiff);
+        } else if (Math.round(selDiff) < 0) {
+          els.trajYearInspect.style.color = 'var(--amber)';
+          els.trajYearInspect.textContent = selYr + '년차 현재 유리: +' + fmtCompact(Math.abs(selDiff));
+        } else {
+          els.trajYearInspect.style.color = 'var(--ink-3)';
+          els.trajYearInspect.textContent = selYr + '년차 누적 차이: 0원';
+        }
+      }
+
+      // 전체 렌더링
+      function render(skipSave) {
+        const meta = FUEL_META[state.fuelType];
+        const cmpMeta = COMPARE_DEFAULTS[state.compareMode];
+        const m = computeMetrics();
+
+        els.efficiencyWarning.classList.toggle('visible', !m.validEff);
+
+        // BAND 1: 다크 계기판 업데이트
+        els.resultSummaryLine.textContent =
+          meta.name + ' · ' +
+          (m.validEff ? fmtNum(m.efficiency, 1) + ' ' + meta.effUnit : '연비 미입력') + ' · ' +
+          fmtNum(m.fuelPrice) + meta.priceUnit;
+
+        els.outMonthlyCost.textContent = fmtNum(Math.round(m.monthlyTotal));
+        els.mobileHudMonthly.textContent = '₩' + fmtNum(Math.round(m.monthlyTotal));
+        els.outKmCost.textContent = '1km당 ' + fmtWon(m.costPerKm);
+        els.outDailyCost.textContent = fmtWon(m.dailyCost);
+        els.outDailySub.textContent = m.workDays > 0 ? '월 ' + m.workDays + '일 출근 기준' : '출근 일수 미입력';
+        els.outYearlyCost.textContent = fmtWon(m.yearlyTotal);
+        els.fuelConsumptionBadge.textContent = fmtNum(m.monthlyFuelUnits, 1) + ' ' + meta.useUnit;
+
+        const refuelCount = meta.tankSize > 0 ? m.monthlyFuelUnits / meta.tankSize : 0;
+        els.odoRefuelHint.textContent =
+          meta.tankSize + meta.useUnit + ' 기준 월 ' + fmtNum(refuelCount, 1) + '회 ' + meta.tankWord;
+
+        // 경로 스키매틱 & 현실 거리 환산 (서울-부산 약 400km 기준)
+        els.svgOnewayLabel.textContent = fmtNum(m.onewayKm, 1) + ' KM';
+        els.outDailyKm.textContent = fmtNum(m.dailyKm, 1) + ' km';
+        els.outMonthlyKm.textContent = fmtNum(m.monthlyKm, 0) + ' km';
+        els.outYearlyKm.textContent = fmtNum(m.yearlyKm, 0) + ' km';
+
+        const seoulBusanTrips = m.yearlyKm / 400;
+        const earthRatio = (m.yearlyKm / 40075) * 100;
+        if (m.yearlyKm >= 20000) {
+          els.routeMetaphor.textContent =
+            '연간 지구 둘레의 ' + earthRatio.toFixed(0) + '% (서울↔부산 ' + fmtNum(seoulBusanTrips, 0) + '회)';
+        } else if (m.yearlyKm > 0) {
+          els.routeMetaphor.textContent =
+            '연간 서울↔부산 편도 ' + fmtNum(seoulBusanTrips, 1) + '회 주행 거리';
+        } else {
+          els.routeMetaphor.textContent = '주행 거리를 입력해 주세요';
+        }
+
+        // 항목별 비중 계산
+        const total = m.monthlyTotal;
+        const pctFuel = total > 0 ? (m.monthlyFuelCost / total) * 100 : 0;
+        const pctToll = total > 0 ? (m.monthlyTollCost / total) * 100 : 0;
+        const pctParking = total > 0 ? (m.monthlyParking / total) * 100 : 0;
+        const pctFixed = total > 0 ? (m.monthlyFixed / total) * 100 : 0;
+
+        // 계기판 리본
+        els.ribbonFuel.style.width = pctFuel.toFixed(1) + '%';
+        els.ribbonToll.style.width = pctToll.toFixed(1) + '%';
+        els.ribbonParking.style.width = pctParking.toFixed(1) + '%';
+        els.ribbonFixed.style.width = pctFixed.toFixed(1) + '%';
+
+        els.ribbonFuelPct.textContent = pctFuel.toFixed(1) + '%';
+        els.ribbonTollPct.textContent = pctToll.toFixed(1) + '%';
+        els.ribbonParkingPct.textContent = pctParking.toFixed(1) + '%';
+        els.ribbonFixedPct.textContent = pctFixed.toFixed(1) + '%';
+
+        // BAND 3 좌측: 영수증 명세서
+        els.valFuel.textContent = fmtWon(m.monthlyFuelCost);
+        els.pctFuel.textContent = pctFuel.toFixed(1) + '%';
+        els.barFuel.style.width = pctFuel.toFixed(1) + '%';
+
+        els.valToll.textContent = fmtWon(m.monthlyTollCost);
+        els.pctToll.textContent = pctToll.toFixed(1) + '%';
+        els.barToll.style.width = pctToll.toFixed(1) + '%';
+
+        els.valParking.textContent = fmtWon(m.monthlyParking);
+        els.pctParking.textContent = pctParking.toFixed(1) + '%';
+        els.barParking.style.width = pctParking.toFixed(1) + '%';
+
+        els.valFixed.textContent = fmtWon(m.monthlyFixed);
+        els.pctFixed.textContent = pctFixed.toFixed(1) + '%';
+        els.barFixed.style.width = pctFixed.toFixed(1) + '%';
+
+        els.ledgerTotalVal.textContent = fmtWon(m.monthlyTotal);
+        els.realityRefuelK.textContent = state.fuelType === 'ev' ? '월 충전 횟수 추정' : '주유소 방문 추정';
+        els.realityRefuelV.textContent =
+          '월 ' + fmtNum(refuelCount, 1) + '회 (' + meta.tankSize + meta.useUnit + ' 기준)';
+        els.realityDayVar.textContent = fmtWon(m.dailyVariable) + ' (' + meta.costItemLabel + '+통행료)';
+
+        // BAND 3 우측: HEV / EV 비교
+        els.savingsBanner.classList.remove('is-more', 'is-neutral');
+        const roundedSaving = Math.round(m.monthlySaving);
+
+        if (roundedSaving > 0) {
+          els.savingsEyebrow.textContent = cmpMeta.name + ' 전환 시 예상 월 절감액';
+          els.cmpMonthlySaving.textContent = '월 ' + fmtWon(roundedSaving) + ' 절감';
+          els.cmpSavingRate.textContent = '-' + Math.abs(m.savingRate).toFixed(1) + '%';
+          els.cmpYearlySaving.textContent = fmtCompact(m.yearlySaving);
+          els.cmp3ySaving.textContent = fmtCompact(m.threeYearSaving);
+          els.cmp5ySaving.textContent = fmtCompact(m.fiveYearSaving);
+        } else if (roundedSaving < 0) {
+          els.savingsBanner.classList.add('is-more');
+          els.savingsEyebrow.textContent = '현재 차량이 ' + cmpMeta.name + ' 가정치보다 경제적';
+          els.cmpMonthlySaving.textContent = '월 ' + fmtWon(Math.abs(roundedSaving)) + ' 유리';
+          els.cmpSavingRate.textContent = '+' + Math.abs(m.savingRate).toFixed(1) + '%';
+          els.cmpYearlySaving.textContent = fmtCompact(Math.abs(m.yearlySaving));
+          els.cmp3ySaving.textContent = fmtCompact(Math.abs(m.threeYearSaving));
+          els.cmp5ySaving.textContent = fmtCompact(Math.abs(m.fiveYearSaving));
+        } else {
+          els.savingsBanner.classList.add('is-neutral');
+          els.savingsEyebrow.textContent = cmpMeta.name + ' 가정치와 월 에너지 비용 동일';
+          els.cmpMonthlySaving.textContent = '월 0원 차이';
+          els.cmpSavingRate.textContent = '0%';
+          els.cmpYearlySaving.textContent = '0원';
+          els.cmp3ySaving.textContent = '0원';
+          els.cmp5ySaving.textContent = '0원';
+        }
+
+        els.legendCurrent.textContent = '현재 (' + meta.name + ')';
+        els.legendTarget.textContent = cmpMeta.name;
+        els.assumptionSummaryText.textContent =
+          '비교 가정치 설정 (' + fmtNum(m.cmpEff, 1) + ' ' + cmpMeta.effUnit + ' · ' + fmtNum(m.cmpPrice) + cmpMeta.priceUnit + ')';
+
+        renderTrajectoryChart(m);
+
+        // 손익분기 회수 기간 계산
+        const gap = Number(state.paybackGap) || 4000000;
+        if (m.yearlySaving > 1000) {
+          const years = gap / m.yearlySaving;
+          els.paybackResult.classList.remove('is-na');
+          els.paybackResult.textContent =
+            years < 1
+              ? '약 ' + Math.max(1, Math.round(years * 12)) + '개월이면 회수'
+              : '약 ' + years.toFixed(1) + '년 주행 시 회수';
+        } else {
+          els.paybackResult.classList.add('is-na');
+          els.paybackResult.textContent = '유류비 절감 없음 (현재 차량 유리)';
+        }
+
+        if (els.sharePreview.classList.contains('open')) {
+          els.sharePreview.textContent = buildShareText(true);
+        }
+
+        syncChipStates();
+
+        if (!skipSave) {
+          window.MyTools.storage.save(STORAGE_KEY, state);
+        }
+      }
+
+      // 카톡·메모장 복사 텍스트
+      function buildShareText(includeCompare) {
+        const meta = FUEL_META[state.fuelType];
+        const cmpMeta = COMPARE_DEFAULTS[state.compareMode];
+        const m = computeMetrics();
+
+        const lines = [
+          '[출퇴근 유류비·월간 유지비 계산 결과]',
+          '────────────────────',
+          '• 주행 조건: 편도 ' + fmtNum(m.onewayKm, 1) + 'km (왕복 ' + fmtNum(m.dailyKm, 1) + 'km) × 월 ' + m.workDays + '일',
+          '• 월 주행거리: ' + fmtNum(m.monthlyKm, 0) + 'km (연 ' + fmtNum(m.yearlyKm, 0) + 'km)',
+          '• 차량 기준: ' + meta.name + ' / ' + fmtNum(m.efficiency, 1) + ' ' + meta.effUnit + ' / ' + fmtNum(m.fuelPrice) + meta.priceUnit,
+          '',
+          '▶ 총 비용 요약',
+          '• 일 평균 비용: ' + fmtWon(m.dailyCost),
+          '• 월간 총 유지비: ' + fmtWon(m.monthlyTotal) + ' (1km당 ' + fmtWon(m.costPerKm) + ')',
+          '• 연간 총 비용: ' + fmtWon(m.yearlyTotal),
+          '',
+          '▶ 월 항목별 내역',
+          '• ' + meta.costItemLabel + ': ' + fmtWon(m.monthlyFuelCost) + ' (월 ' + fmtNum(m.monthlyFuelUnits, 1) + meta.useUnit + ')',
+          '• 통행료(왕복): ' + fmtWon(m.monthlyTollCost),
+          '• 월 주차비: ' + fmtWon(m.monthlyParking)
+        ];
+
+        if (m.monthlyFixed > 0) {
+          lines.push('• 자동차세·보험료(월 환산): ' + fmtWon(m.monthlyFixed));
+        }
+
+        if (includeCompare) {
+          const roundedSaving = Math.round(m.monthlySaving);
+          lines.push('');
+          lines.push('▶ ' + cmpMeta.name + ' 비교 (' + fmtNum(m.cmpEff, 1) + ' ' + cmpMeta.effUnit + ', ' + fmtNum(m.cmpPrice) + cmpMeta.priceUnit + ')');
+          lines.push('• 비교 차량 월 ' + cmpMeta.costNoun + ': ' + fmtWon(m.cmpFuelCost));
+          if (roundedSaving > 0) {
+            lines.push('• 예상 절감액: 월 ' + fmtWon(roundedSaving) + ' / 1년 ' + fmtCompact(m.yearlySaving) + ' / 3년 ' + fmtCompact(m.threeYearSaving) + ' / 5년 ' + fmtCompact(m.fiveYearSaving));
+          } else if (roundedSaving < 0) {
+            lines.push('• 현재 차량이 월 ' + fmtWon(Math.abs(roundedSaving)) + ' (연 ' + fmtCompact(Math.abs(m.yearlySaving)) + ') 더 경제적');
+          } else {
+            lines.push('• 월 에너지 비용 동일 (0원 차이)');
+          }
+        }
+
+        lines.push('────────────────────');
+        lines.push('my-tools 출퇴근 유류비 계산기');
+        return lines.join('\n');
+      }
+
+      /* ----------------------------------------------------------------------
+       * 이벤트 바인딩
+       * ---------------------------------------------------------------------- */
+      function clearPresetActive() {
+        els.presetLong.classList.remove('active');
+        els.presetCity.classList.remove('active');
+      }
+
+      els.onewayKm.addEventListener('input', function () {
+        clearPresetActive();
+        state.onewayKm = els.onewayKm.value === '' ? '' : parseFloat(els.onewayKm.value);
+        clampSlider(els.onewayKmRange, state.onewayKm);
+        render();
+      });
+
+      els.onewayKmRange.addEventListener('input', function () {
+        clearPresetActive();
+        state.onewayKm = parseFloat(els.onewayKmRange.value);
+        els.onewayKm.value = state.onewayKm;
+        paintRange(els.onewayKmRange);
+        render();
+      });
+
+      els.workDays.addEventListener('input', function () {
+        clearPresetActive();
+        state.workDays = els.workDays.value === '' ? '' : parseFloat(els.workDays.value);
+        clampSlider(els.workDaysRange, state.workDays);
+        render();
+      });
+
+      els.workDaysRange.addEventListener('input', function () {
+        clearPresetActive();
+        state.workDays = parseFloat(els.workDaysRange.value);
+        els.workDays.value = state.workDays;
+        paintRange(els.workDaysRange);
+        render();
+      });
+
+      els.efficiency.addEventListener('input', function () {
+        clearPresetActive();
+        state.efficiency = els.efficiency.value === '' ? '' : parseFloat(els.efficiency.value);
+        clampSlider(els.efficiencyRange, state.efficiency);
+        render();
+      });
+
+      els.efficiencyRange.addEventListener('input', function () {
+        clearPresetActive();
+        state.efficiency = parseFloat(els.efficiencyRange.value);
+        els.efficiency.value = state.efficiency;
+        paintRange(els.efficiencyRange);
+        render();
+      });
+
+      [
+        ['fuelPrice', els.fuelPrice],
+        ['onewayToll', els.onewayToll],
+        ['monthlyParking', els.monthlyParking],
+        ['monthlyFixed', els.monthlyFixed]
+      ].forEach(function (pair) {
+        pair[1].addEventListener('input', function () {
+          clearPresetActive();
+          state[pair[0]] = pair[1].value === '' ? '' : parseFloat(pair[1].value);
+          render();
+        });
+      });
+
+      document.querySelectorAll('.key-row[data-chip-target]').forEach(function (group) {
+        const key = group.getAttribute('data-chip-target');
+        group.addEventListener('click', function (e) {
+          const btn = e.target.closest('.key-chip');
+          if (!btn) return;
+          clearPresetActive();
+          state[key] = Number(btn.getAttribute('data-val'));
+          syncInputsFromState();
+          render();
+        });
+      });
+
+      els.fuelKeys.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const nextFuel = btn.getAttribute('data-fuel');
+          if (!FUEL_META[nextFuel] || nextFuel === state.fuelType) return;
+
+          clearPresetActive();
+          const prevWasEv = state.fuelType === 'ev';
+          const nextIsEv = nextFuel === 'ev';
+          const nextMeta = FUEL_META[nextFuel];
+
+          state.fuelType = nextFuel;
+          state.fuelPrice = nextMeta.defaultPrice;
+          if (prevWasEv !== nextIsEv) {
+            state.efficiency = nextMeta.defaultEff;
+          }
+
+          syncInputsFromState();
+          render();
+          window.MyTools.showToast(
+            nextMeta.name + ' 기준 (' + fmtNum(nextMeta.defaultPrice) + nextMeta.priceUnit + ') 적용',
+            'info',
+            1800
+          );
+        });
+      });
+
+      els.presetLong.addEventListener('click', function () {
+        state.onewayKm = 50;
+        state.workDays = 22;
+        state.fuelType = 'gasoline';
+        state.efficiency = 13.5;
+        state.fuelPrice = 1650;
+        state.onewayToll = 2500;
+        state.monthlyParking = 0;
+        state.monthlyFixed = 100000;
+        els.presetLong.classList.add('active');
+        els.presetCity.classList.remove('active');
+        syncInputsFromState();
+        render();
+        window.MyTools.showToast('장거리(편도 50km · 통행료 포함) 프리셋 적용', 'info');
+      });
+
+      els.presetCity.addEventListener('click', function () {
+        state.onewayKm = 20;
+        state.workDays = 22;
+        state.fuelType = 'gasoline';
+        state.efficiency = 10.5;
+        state.fuelPrice = 1650;
+        state.onewayToll = 0;
+        state.monthlyParking = 100000;
+        state.monthlyFixed = 100000;
+        els.presetCity.classList.add('active');
+        els.presetLong.classList.remove('active');
+        syncInputsFromState();
+        render();
+        window.MyTools.showToast('도심(편도 20km · 주차비 포함) 프리셋 적용', 'info');
+      });
+
+      els.presetReset.addEventListener('click', function () {
+        clearPresetActive();
+        state = getDefaultState();
+        window.MyTools.storage.remove(STORAGE_KEY);
+        syncInputsFromState();
+        render(true);
+        window.MyTools.showToast('모든 입력값을 기본값으로 초기화했습니다.', 'info');
+      });
+
+      els.shiftTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const mode = tab.getAttribute('data-compare');
+          if (!COMPARE_DEFAULTS[mode]) return;
+          state.compareMode = mode;
+          syncCompareUI();
+          render();
+        });
+      });
+
+      els.yearSelector.addEventListener('click', function (e) {
+        const btn = e.target.closest('.yr-btn');
+        if (!btn) return;
+        state.selectedYear = Number(btn.getAttribute('data-year'));
+        render();
+      });
+
+      els.paybackChips.addEventListener('click', function (e) {
+        const btn = e.target.closest('.key-chip');
+        if (!btn) return;
+        state.paybackGap = Number(btn.getAttribute('data-gap'));
+        render();
+      });
+
+      els.cmpEfficiency.addEventListener('input', function () {
+        state.compareAssumptions[state.compareMode].eff =
+          els.cmpEfficiency.value === '' ? '' : parseFloat(els.cmpEfficiency.value);
+        render();
+      });
+
+      els.cmpPrice.addEventListener('input', function () {
+        state.compareAssumptions[state.compareMode].price =
+          els.cmpPrice.value === '' ? '' : parseFloat(els.cmpPrice.value);
+        render();
+      });
+
+      els.evChargeChips.addEventListener('click', function (e) {
+        const btn = e.target.closest('.key-chip');
+        if (!btn) return;
+        state.compareAssumptions.ev.price = Number(btn.getAttribute('data-ev-price'));
+        els.cmpPrice.value = state.compareAssumptions.ev.price;
+        render();
+      });
+
+      els.btnCopySummary.addEventListener('click', function () {
+        window.MyTools.copyText(buildShareText(false), '카톡·메모장용 요약이 복사되었습니다.');
+      });
+
+      els.btnCopyCompare.addEventListener('click', function () {
+        window.MyTools.copyText(buildShareText(true), '비교 결과 포함 요약이 복사되었습니다.');
+      });
+
+      els.btnTogglePreview.addEventListener('click', function () {
+        const willOpen = !els.sharePreview.classList.contains('open');
+        els.sharePreview.classList.toggle('open', willOpen);
+        els.btnTogglePreview.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        els.btnTogglePreview.textContent = willOpen ? '미리보기 닫기' : '미리보기';
+        if (willOpen) {
+          els.sharePreview.textContent = buildShareText(true);
+        }
+      });
+
+      els.mobileHudTop.addEventListener('click', function () {
+        els.cockpitTop.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      syncInputsFromState();
+      render(true);
+    })();
+  </script>
+</body>
+</html>
