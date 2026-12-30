@@ -469,6 +469,7 @@
       <nav class="header-nav" aria-label="주요 메뉴">
         <a href="./index.html" class="nav-link active">도구 디렉토리</a>
         <a href="./tools/commute-cost/index.html" class="nav-link">01 출퇴근 유류비</a>
+        <a href="./tools/text-cleaner/index.html" class="nav-link">02 텍스트 세탁기</a>
         <span class="header-telemetry" title="모든 계산과 변환은 브라우저 로컬에서만 수행됩니다.">
           <span class="live-led" aria-hidden="true"></span>
           LOCAL ONLY
@@ -499,7 +500,7 @@
           </div>
           <div class="stage-spec-cell">
             <span class="stage-spec-k">TOOLS</span>
-            <span class="stage-spec-v">01 / 03</span>
+            <span class="stage-spec-v">02 / 03</span>
           </div>
         </div>
       </div>
@@ -522,7 +523,7 @@
             이미지 <span class="cat-count">01</span>
           </button>
         </div>
-        <div class="filter-meta" id="visible-count-text">INDEX 03 · LIVE 01</div>
+        <div class="filter-meta" id="visible-count-text">INDEX 03 · LIVE 02</div>
       </div>
     </div>
 
@@ -599,33 +600,38 @@
           </div>
         </a>
 
-        <!-- 2호 도구: 텍스트·기사 정밀 세탁기 (준비 중) -->
-        <div
-          class="tool-cell is-soon"
+        <!-- 2호 도구: 텍스트·기사 정밀 세탁기 (LIVE) -->
+        <a
+          href="./tools/text-cleaner/index.html"
+          class="tool-cell is-live"
           data-category="text"
-          data-soon-title="텍스트·기사 정밀 세탁기"
-          role="button"
-          tabindex="0"
-          aria-label="2호 도구 텍스트·기사 정밀 세탁기 (준비 중)"
+          aria-label="2호 도구 텍스트·기사 정밀 세탁기 열기"
         >
           <div class="cell-top">
             <span class="cell-id"><strong>NO.02</strong> · 텍스트</span>
-            <span class="cell-badge soon">준비 중</span>
+            <span class="cell-badge live">LIVE</span>
           </div>
           <h2 class="cell-title">텍스트·기사 정밀 세탁기</h2>
           <p class="cell-desc">
-            복사한 뉴스 기사·PDF·보고서의 깨진 줄바꿈, 특수공백, HTML 태그, 중복 띄어쓰기, 기자 바이라인을 규칙 기반으로 일괄 정제하고 공백 포함·제외 글자 수를 집계합니다.
+            복사한 뉴스 기사·PDF·보고서의 깨진 줄바꿈, 특수공백(&amp;nbsp;), HTML 태그, 중복 띄어쓰기, 직선 따옴표, 기자 바이라인·저작권 문구를 원클릭 정제하고 글자 수·바이트(2B/3B)·원고지 매수를 실시간 집계합니다.
           </p>
           <div class="cell-specs">
             <span>줄바꿈 복원</span>
-            <span>특수문자·태그 정제</span>
-            <span>글자수·바이트</span>
+            <span>특수공백·HTML 제거</span>
+            <span>바이라인 정제</span>
+            <span>2B/3B·원고지</span>
           </div>
           <div class="cell-cta-row">
-            <span class="mono" style="font-size: 0.76rem; color: var(--ink-3);">COMING SOON</span>
+            <span class="cell-launch">
+              세탁기 실행하기
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </span>
             <span class="mono" style="font-size: 0.72rem; color: var(--ink-3);">tools/text-cleaner</span>
           </div>
-        </div>
+        </a>
 
         <!-- 3호 도구: 이미지 일괄 리사이즈·압축기 (준비 중) -->
         <div
@@ -677,7 +683,8 @@
       </div>
       <div class="footer-links">
         <a href="./index.html">허브 홈</a>
-        <a href="./tools/commute-cost/index.html">출퇴근 유류비 계산기</a>
+        <a href="./tools/commute-cost/index.html">01 출퇴근 유류비 계산기</a>
+        <a href="./tools/text-cleaner/index.html">02 텍스트·기사 정밀 세탁기</a>
       </div>
     </div>
   </footer>
