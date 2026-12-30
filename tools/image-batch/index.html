@@ -1,0 +1,2920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>이미지 일괄 리사이즈·압축기 — my-tools</title>
+  <meta
+    name="description"
+    content="서버 업로드 없이 브라우저 Canvas에서 PNG·JPG·WebP 이미지를 일괄 리사이즈·용량 압축하고 EXIF 메타데이터를 제거하세요. 원클릭 규격 프리셋, 여백 채우기·중앙 크롭·비율 유지 최대폭, ZIP 묶음 다운로드를 무료로 지원합니다."
+  />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="이미지 일괄 리사이즈·압축기 — my-tools" />
+  <meta
+    property="og:description"
+    content="설치·서버 전송 없이 브라우저에서 PNG·JPG·WebP 이미지를 일괄 리사이즈·압축하고 ZIP으로 바로 내려받으세요."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="../../assets/common.css" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "이미지 일괄 리사이즈·압축기",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "All",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "KRW"
+      },
+      "description": "100% 브라우저 Canvas 로컬 처리로 PNG, JPG, WebP 이미지를 일괄 리사이즈·압축하고 EXIF 메타데이터를 제거해 개별 및 ZIP으로 저장하는 무료 웹 도구"
+    }
+  </script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "업로드한 사진이 외부 서버로 전송되거나 저장되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "아니요. 모든 이미지 디코딩, 리사이즈, 압축, ZIP 패키징은 사용자 브라우저 내부의 HTML5 Canvas와 JavaScript 메모리에서만 처리됩니다. 사진 파일은 네트워크로 전혀 전송되지 않으며 페이지를 닫으면 메모리에서 즉시 해제됩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "EXIF 메타데이터(위치정보·촬영 기기 등)는 정말 완전히 제거되나요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "네. 이미지를 HTML5 Canvas에 순수 픽셀 데이터로 다시 그린 뒤 새 PNG·JPG·WebP 바이너리로 인코딩하기 때문에 원본 파일에 포함돼 있던 GPS 위경도, 촬영 일시, 카메라 모델, 편집 프로그램 이력 등 EXIF/XMP/IPTC 메타데이터가 구조적으로 모두 제거됩니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "여백 채우기, 중앙 크롭, 비율 유지 최대폭의 차이는 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "'여백 채우기(레터박스)'는 사진 잘림 없이 지정한 가로×세로 프레임 안에 전체 이미지를 맞추고 남는 여백을 투명 또는 지정 배경색으로 채웁니다. '중앙 크롭(꽉 채우기)'은 여백 없이 지정 크기를 꽉 채우도록 중앙 기준으로 비율을 맞춰 잘라냅니다. '비율 유지 최대폭'은 자르기나 여백 없이 원본 가로세로 비율을 유지한 채 최대 가로폭 이내로 축소합니다."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "웹 블로그·SNS용으로 가장 추천하는 포맷과 품질 값은 무엇인가요?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "웹페이지 로딩 속도와 화질 균형이 가장 뛰어난 조합은 WebP 포맷에 품질 80~85%입니다. 기존 JPG 대비 용량을 25~35% 이상 추가로 줄이면서도 투명 배경까지 지원합니다. 구형 문서 프로그램 호환이 필요하면 JPG(품질 85%), 로고·텍스트 캡처처럼 무손실 선명도가 필수라면 PNG를 선택하세요."
+          }
+        }
+      ]
+    }
+  </script>
+  <style>
+    /* ========================================================================
+       BAND 1: DARK TELEMETRY COCKPIT (실시간 용량·절감률 계기판)
+       ======================================================================== */
+    .cockpit-band {
+      background-color: var(--cockpit);
+      color: var(--cockpit-ink);
+      border-bottom: 1px solid var(--cockpit-line);
+    }
+
+    .cockpit-rail {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--cockpit-line);
+    }
+
+    .cockpit-crumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      color: var(--cockpit-muted);
+    }
+
+    .cockpit-crumb a:hover {
+      color: var(--cockpit-ink);
+    }
+
+    .cockpit-crumb strong {
+      color: var(--cockpit-ink);
+      font-weight: 600;
+    }
+
+    .rail-actions {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .rail-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 2px;
+      border: 1px solid var(--cockpit-line-strong);
+      background-color: transparent;
+      color: #d4d6dc;
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: all 0.14s ease;
+    }
+
+    .rail-key:hover:not(:disabled) {
+      border-color: var(--cockpit-ink);
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.07);
+    }
+
+    .rail-key:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    .rail-key.accent {
+      border-color: var(--signal);
+      color: #ffffff;
+      background-color: rgba(232, 69, 30, 0.18);
+    }
+
+    .rail-key.accent:hover {
+      background-color: var(--signal);
+    }
+
+    .rail-key.ghost {
+      border-color: transparent;
+      color: var(--cockpit-muted);
+    }
+
+    .rail-key.ghost:hover:not(:disabled) {
+      color: #ffffff;
+      background-color: rgba(255, 255, 255, 0.08);
+    }
+
+    /* 4열 텔레메트리 그리드 */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .tele-cell {
+      padding: 24px 22px 22px;
+      border-right: 1px solid var(--cockpit-line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .tele-cell:first-child {
+      padding-left: 0;
+    }
+
+    .tele-cell:last-child {
+      padding-right: 0;
+      border-right: 0;
+    }
+
+    .tele-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tele-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--cockpit-muted);
+    }
+
+    .tele-code {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.06em;
+      color: rgba(147, 151, 160, 0.72);
+    }
+
+    .tele-main {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      margin-bottom: 8px;
+    }
+
+    .tele-val {
+      font-family: var(--font-display);
+      font-size: clamp(1.65rem, 3vw, 2.45rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: #ffffff;
+    }
+
+    .tele-unit {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--cockpit-muted);
+    }
+
+    .save-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background-color: rgba(255, 255, 255, 0.08);
+      color: var(--cockpit-muted);
+    }
+
+    .save-pill.is-saved {
+      background-color: rgba(24, 212, 147, 0.16);
+      color: var(--emerald-bright);
+    }
+
+    .save-pill.is-bigger {
+      background-color: rgba(232, 69, 30, 0.22);
+      color: #ff8a6b;
+    }
+
+    .tele-sub {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--cockpit-muted);
+    }
+
+    /* 용량 절감 시각화 리본 */
+    .ribbon-strip {
+      padding: 13px 0 16px;
+      border-top: 1px solid var(--cockpit-line);
+    }
+
+    .ribbon-bar {
+      display: flex;
+      width: 100%;
+      height: 7px;
+      gap: 2px;
+      background-color: rgba(255, 255, 255, 0.08);
+      margin-bottom: 10px;
+    }
+
+    .ribbon-seg {
+      height: 100%;
+      transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ribbon-seg.output { background-color: var(--emerald-bright); }
+    .ribbon-seg.saved { background-color: rgba(255, 255, 255, 0.16); }
+
+    .ribbon-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+      font-size: 0.75rem;
+      color: var(--cockpit-muted);
+    }
+
+    .ribbon-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+    }
+
+    .ribbon-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ribbon-item strong {
+      font-family: var(--font-mono);
+      color: #ffffff;
+    }
+
+    .dot-sq {
+      width: 8px;
+      height: 8px;
+      border-radius: 1px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* ========================================================================
+       WORKSPACE 본문 (프리셋 바 + 3-모듈 컨트롤 데크 + 업로드/일괄 처리)
+       ======================================================================== */
+    .workspace-wrap {
+      padding: 28px 0 68px;
+    }
+
+    .band-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .band-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+    }
+
+    .band-label span {
+      color: var(--signal);
+      margin-right: 6px;
+    }
+
+    .band-hint {
+      font-size: 0.78rem;
+      color: var(--ink-3);
+    }
+
+    /* 원클릭 사이즈 프리셋 바 */
+    .preset-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      border-top: 2px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+      margin-bottom: -1px;
+    }
+
+    .preset-card-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 13px 15px;
+      border: 0;
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+      text-align: left;
+      transition: background-color 0.13s ease, color 0.13s ease;
+    }
+
+    .preset-card-btn:hover {
+      background-color: var(--paper-muted);
+    }
+
+    .preset-card-btn.active {
+      background-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .preset-card-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background-color: var(--signal);
+    }
+
+    .preset-dim {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .preset-use {
+      font-size: 0.73rem;
+      color: var(--ink-3);
+      font-weight: 500;
+    }
+
+    .preset-card-btn.active .preset-use {
+      color: #b7bcc5;
+    }
+
+    /* 3-모듈 컨트롤 데크 */
+    .control-deck {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+      margin-bottom: 28px;
+    }
+
+    .deck-module {
+      padding: 20px 22px 22px;
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mod-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule-light);
+    }
+
+    .mod-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .mod-code {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+    }
+
+    .dim-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+      align-items: end;
+      gap: 6px;
+    }
+
+    .dim-x {
+      text-align: center;
+      padding-bottom: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink-3);
+    }
+
+    .ctrl-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .num-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .num-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 36px 0 11px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      background-color: var(--paper);
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: right;
+      transition: all 0.12s ease;
+    }
+
+    .num-input:hover:not(:disabled) {
+      border-color: var(--ink);
+    }
+
+    .num-input:focus {
+      outline: none;
+      background-color: #ffffff;
+      border-color: var(--signal);
+      box-shadow: 0 0 0 2px var(--signal-soft);
+    }
+
+    .num-input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .num-input::-webkit-outer-spin-button,
+    .num-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .num-input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .num-unit {
+      position: absolute;
+      right: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+
+    .mode-note {
+      padding: 9px 11px;
+      background-color: var(--paper);
+      border: 1px solid var(--rule-light);
+      font-size: 0.77rem;
+      color: var(--ink-2);
+      line-height: 1.5;
+    }
+
+    .mode-note strong {
+      color: var(--ink);
+    }
+
+    /* 3-Key 맞춤 방식 스위치 */
+    .fit-keys {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+    }
+
+    .fit-key {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px 6px;
+      border: 0;
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+      background-color: var(--paper);
+      color: var(--ink-2);
+      font-size: 0.8rem;
+      font-weight: 700;
+      line-height: 1.25;
+      transition: all 0.12s ease;
+    }
+
+    .fit-key small {
+      font-size: 0.67rem;
+      font-weight: 500;
+      color: var(--ink-3);
+      margin-top: 3px;
+    }
+
+    .fit-key:hover {
+      background-color: var(--paper-hover);
+      color: var(--ink);
+    }
+
+    .fit-key.active {
+      background-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .fit-key.active small {
+      color: #b7bcc5;
+    }
+
+    .fit-key.active::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background-color: var(--signal);
+    }
+
+    /* 배경색 선택 칩 */
+    .bg-selector {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .bg-opt {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      background-color: var(--paper);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      transition: all 0.12s ease;
+    }
+
+    .bg-opt:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .bg-opt.active {
+      border-color: var(--ink);
+      background-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .bg-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 1px;
+      border: 1px solid rgba(17, 18, 20, 0.25);
+      flex-shrink: 0;
+    }
+
+    .bg-swatch.transparent {
+      background-image:
+        linear-gradient(45deg, #c8c5bd 25%, transparent 25%),
+        linear-gradient(-45deg, #c8c5bd 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #c8c5bd 75%),
+        linear-gradient(-45deg, transparent 75%, #c8c5bd 75%);
+      background-size: 6px 6px;
+      background-position: 0 0, 0 3px, 3px -3px, -3px 0;
+      background-color: #ffffff;
+    }
+
+    .bg-swatch.white { background-color: #ffffff; }
+    .bg-swatch.dark { background-color: #111214; }
+
+    /* 출력 포맷 4-Key */
+    .format-keys {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+    }
+
+    .format-key {
+      height: 36px;
+      border: 0;
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+      background-color: var(--paper);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink-2);
+      transition: all 0.12s ease;
+    }
+
+    .format-key:hover {
+      background-color: var(--paper-hover);
+      color: var(--ink);
+    }
+
+    .format-key.active {
+      background-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .quality-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .quality-val {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .exif-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      background-color: var(--emerald-soft);
+      border-left: 3px solid var(--emerald);
+      font-size: 0.77rem;
+      color: #075a3f;
+      font-weight: 600;
+    }
+
+    .exif-status span {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--emerald);
+    }
+
+    /* ========================================================================
+       BAND 3: DROPZONE & BATCH QUEUE (다중 업로드 + 전/후 비교 + ZIP 다운로드)
+       ======================================================================== */
+    .batch-frame {
+      border-top: 2px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+    }
+
+    .dropzone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      padding: 36px 24px;
+      background-color: var(--paper);
+      border-bottom: 1px solid var(--rule);
+      cursor: pointer;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .dropzone:hover {
+      background-color: #f1efe9;
+    }
+
+    .dropzone.is-dragover {
+      background-color: rgba(232, 69, 30, 0.06);
+      box-shadow: inset 0 0 0 2px var(--signal);
+    }
+
+    .drop-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+      color: var(--ink);
+    }
+
+    .drop-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .drop-sub {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--ink-2);
+    }
+
+    .drop-specs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 16px;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      color: var(--ink-3);
+    }
+
+    /* 일괄 다운로드 툴바 */
+    .queue-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--rule);
+      background-color: var(--paper-pure);
+    }
+
+    .queue-status {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .queue-pill {
+      padding: 2px 8px;
+      background-color: var(--paper-muted);
+      border: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-2);
+    }
+
+    .queue-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .queue-actions .btn {
+      height: 36px;
+      padding: 0 14px;
+      font-size: 0.81rem;
+    }
+
+    .queue-actions .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* 파일 리스트 (전/후 비교 레저) */
+    .file-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .empty-queue {
+      padding: 44px 20px;
+      text-align: center;
+      color: var(--ink-3);
+      font-size: 0.88rem;
+    }
+
+    .empty-queue strong {
+      display: block;
+      color: var(--ink-2);
+      margin-bottom: 4px;
+    }
+
+    .file-row {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1.15fr) minmax(0, 1.15fr) auto;
+      gap: 16px;
+      align-items: center;
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--rule-light);
+      transition: background-color 0.12s ease;
+    }
+
+    .file-row:last-child {
+      border-bottom: 0;
+    }
+
+    .file-row:hover {
+      background-color: #fbfaf7;
+    }
+
+    /* 체커보드 썸네일 (투명 여백 확인용) */
+    .thumb-btn {
+      position: relative;
+      width: 76px;
+      height: 58px;
+      padding: 0;
+      border: 1px solid var(--rule);
+      border-radius: 2px;
+      overflow: hidden;
+      background-image:
+        linear-gradient(45deg, #e2dfd7 25%, transparent 25%),
+        linear-gradient(-45deg, #e2dfd7 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2dfd7 75%),
+        linear-gradient(-45deg, transparent 75%, #e2dfd7 75%);
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+      background-color: #ffffff;
+    }
+
+    .thumb-btn img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .thumb-zoom-hint {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      padding: 1px 4px;
+      background-color: rgba(14, 15, 17, 0.78);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    .thumb-btn:hover .thumb-zoom-hint {
+      opacity: 1;
+    }
+
+    .file-meta {
+      min-width: 0;
+    }
+
+    .file-name {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .file-dims {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--ink-2);
+    }
+
+    .file-tag {
+      padding: 1px 6px;
+      border-radius: 2px;
+      background-color: var(--paper-muted);
+      color: var(--ink-2);
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .file-tag.exif {
+      background-color: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    /* 전/후 용량 비교 컬럼 */
+    .size-compare {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .size-numbers {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .size-flow {
+      color: var(--ink-2);
+    }
+
+    .size-flow strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .ratio-badge {
+      padding: 1px 7px;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .ratio-badge.saved {
+      background-color: var(--emerald-soft);
+      color: #075a3f;
+    }
+
+    .ratio-badge.increased {
+      background-color: var(--amber-soft);
+      color: #8a4b08;
+    }
+
+    .ratio-badge.neutral {
+      background-color: var(--paper-muted);
+      color: var(--ink-2);
+    }
+
+    .size-bar-track {
+      width: 100%;
+      height: 6px;
+      background-color: var(--paper-muted);
+      overflow: hidden;
+    }
+
+    .size-bar-fill {
+      height: 100%;
+      background-color: var(--emerald);
+      transition: width 0.25s ease;
+    }
+
+    .size-bar-fill.increased {
+      background-color: var(--amber);
+    }
+
+    .file-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 11px;
+      border: 1px solid var(--rule-dark);
+      border-radius: 2px;
+      background-color: var(--paper-pure);
+      color: var(--ink);
+      font-size: 0.77rem;
+      font-weight: 600;
+      transition: all 0.12s ease;
+    }
+
+    .row-btn:hover {
+      background-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .row-btn.del {
+      width: 32px;
+      padding: 0;
+      border-color: var(--rule);
+      color: var(--ink-3);
+    }
+
+    .row-btn.del:hover {
+      border-color: var(--signal);
+      background-color: var(--signal);
+      color: #ffffff;
+    }
+
+    /* 확대 미리보기 라이트박스 모달 */
+    .preview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background-color: rgba(14, 15, 17, 0.84);
+      backdrop-filter: blur(6px);
+    }
+
+    .preview-modal.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--paper-pure);
+      border: 1px solid var(--rule-dark);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      background-color: var(--cockpit);
+      color: #ffffff;
+    }
+
+    .modal-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .modal-close {
+      height: 28px;
+      padding: 0 10px;
+      border: 1px solid var(--cockpit-line-strong);
+      background: transparent;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+
+    .modal-stage {
+      flex: 1;
+      overflow: auto;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-image:
+        linear-gradient(45deg, #e5e2da 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e2da 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e2da 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e2da 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #f7f6f2;
+    }
+
+    .modal-stage img {
+      max-width: 100%;
+      max-height: 62vh;
+      object-fit: contain;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--rule);
+      background-color: var(--paper);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--ink-2);
+    }
+
+    /* ========================================================================
+       BAND 4: EDITORIAL GUIDE, TIPS & FAQ
+       ======================================================================== */
+    .editorial-band {
+      margin-top: 40px;
+    }
+
+    .editorial-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 2px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+      margin-bottom: 24px;
+    }
+
+    .editorial-cell {
+      padding: 28px;
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+    }
+
+    .editorial-cell h2 {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .editorial-cell p {
+      margin: 0 0 12px;
+      font-size: 0.89rem;
+      color: var(--ink-2);
+      line-height: 1.75;
+    }
+
+    .editorial-cell p:last-child {
+      margin-bottom: 0;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 0.83rem;
+    }
+
+    .spec-table tr {
+      border-bottom: 1px solid var(--rule-light);
+    }
+
+    .spec-table tr:first-child {
+      border-top: 1px solid var(--rule);
+    }
+
+    .spec-table th {
+      text-align: left;
+      padding: 8px 10px 8px 0;
+      font-weight: 700;
+      color: var(--ink);
+      width: 34%;
+      white-space: nowrap;
+    }
+
+    .spec-table td {
+      padding: 8px 0;
+      color: var(--ink-2);
+    }
+
+    .tips-ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: tip-n;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .tips-ol li {
+      counter-increment: tip-n;
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+      font-size: 0.885rem;
+      color: var(--ink-2);
+      line-height: 1.72;
+    }
+
+    .tips-ol li::before {
+      content: "0" counter(tip-n);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--signal);
+      padding-top: 3px;
+    }
+
+    .tips-ol strong {
+      color: var(--ink);
+    }
+
+    .faq-box {
+      border-top: 2px solid var(--rule-dark);
+      border-left: 1px solid var(--rule-dark);
+      border-right: 1px solid var(--rule-dark);
+      border-bottom: 1px solid var(--rule-dark);
+      background-color: var(--paper-pure);
+      padding: 26px 28px;
+    }
+
+    .faq-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .faq-head h2 {
+      margin: 0;
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .faq-item {
+      border-top: 1px solid var(--rule-light);
+    }
+
+    .faq-item summary {
+      list-style: none;
+      padding: 15px 0;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-item summary::after {
+      content: "+";
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      color: var(--ink-3);
+    }
+
+    .faq-item[open] summary::after {
+      content: "−";
+      color: var(--signal);
+    }
+
+    .faq-body {
+      padding: 0 0 18px;
+      font-size: 0.885rem;
+      color: var(--ink-2);
+      line-height: 1.75;
+    }
+
+    /* ========================================================================
+       반응형 브레이크포인트
+       ======================================================================== */
+    @media (max-width: 1020px) {
+      .telemetry-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .tele-cell {
+        padding: 18px 16px;
+        border-bottom: 1px solid var(--cockpit-line);
+      }
+
+      .tele-cell:nth-child(2n) {
+        border-right: 0;
+        padding-right: 0;
+      }
+
+      .tele-cell:nth-child(2n+1) {
+        padding-left: 0;
+      }
+
+      .tele-cell:nth-last-child(-n+2) {
+        border-bottom: 0;
+      }
+
+      .preset-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .control-deck {
+        grid-template-columns: 1fr;
+      }
+
+      .editorial-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .file-row {
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 12px;
+        padding: 14px 16px;
+      }
+
+      .thumb-btn {
+        width: 64px;
+        height: 50px;
+      }
+
+      .size-compare {
+        grid-column: 1 / -1;
+      }
+
+      .file-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+      }
+
+      .preset-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .editorial-cell,
+      .faq-box {
+        padding: 20px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 공통 헤더 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="../../index.html" class="brand-link" aria-label="my-tools 홈">
+        <span class="brand-cube" aria-hidden="true">M</span>
+        <span>my-tools</span>
+      </a>
+      <nav class="header-nav" aria-label="주요 메뉴">
+        <a href="../../index.html" class="nav-link">도구 디렉토리</a>
+        <a href="../commute-cost/index.html" class="nav-link">01 출퇴근 유류비</a>
+        <a href="../text-cleaner/index.html" class="nav-link">02 텍스트 세탁기</a>
+        <a href="./index.html" class="nav-link active">03 이미지 압축기</a>
+        <span class="header-telemetry" title="모든 이미지는 브라우저 Canvas에서만 처리됩니다.">
+          <span class="live-led" aria-hidden="true"></span>
+          CANVAS LOCAL
+        </span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- ====================================================================
+         BAND 1: DARK TELEMETRY COCKPIT (실시간 용량 · 절감률 대시보드)
+         ==================================================================== -->
+    <section class="cockpit-band" aria-label="실시간 이미지 일괄 변환 계측 바">
+      <div class="container">
+        <div class="cockpit-rail">
+          <nav class="cockpit-crumb" aria-label="현재 위치">
+            <a href="../../index.html">MY-TOOLS</a>
+            <span>/</span>
+            <strong>03 · 이미지 일괄 리사이즈·압축기</strong>
+          </nav>
+
+          <div class="rail-actions" role="group" aria-label="빠른 제어">
+            <button type="button" class="rail-key accent" id="btn-load-demo">샘플 이미지 3장 생성</button>
+            <button type="button" class="rail-key" id="btn-reprocess-all" disabled>전체 재변환</button>
+            <button type="button" class="rail-key ghost" id="btn-clear-queue" disabled>목록 비우기</button>
+          </div>
+        </div>
+
+        <!-- 4열 실시간 오도미터 -->
+        <div class="telemetry-grid">
+          <div class="tele-cell">
+            <div class="tele-head">
+              <span class="tele-label">처리 파일 수</span>
+              <span class="tele-code">BATCH QUEUE</span>
+            </div>
+            <div class="tele-main">
+              <span class="tele-val num" id="stat-file-count">0</span>
+              <span class="tele-unit">FILES</span>
+            </div>
+            <div class="tele-sub" id="stat-target-spec">규격 1200×630 · WEBP · 85%</div>
+          </div>
+
+          <div class="tele-cell">
+            <div class="tele-head">
+              <span class="tele-label">원본 총 용량</span>
+              <span class="tele-code">ORIGINAL</span>
+            </div>
+            <div class="tele-main">
+              <span class="tele-val num" id="stat-orig-size">0 KB</span>
+            </div>
+            <div class="tele-sub" id="stat-orig-bytes">0 Bytes</div>
+          </div>
+
+          <div class="tele-cell">
+            <div class="tele-head">
+              <span class="tele-label">변환 후 총 용량</span>
+              <span class="tele-code">OPTIMIZED</span>
+            </div>
+            <div class="tele-main">
+              <span class="tele-val num" id="stat-out-size">0 KB</span>
+              <span class="save-pill" id="stat-save-pill">0%</span>
+            </div>
+            <div class="tele-sub" id="stat-out-bytes">0 Bytes</div>
+          </div>
+
+          <div class="tele-cell">
+            <div class="tele-head">
+              <span class="tele-label">절감된 용량</span>
+              <span class="tele-code">SAVED SPACE</span>
+            </div>
+            <div class="tele-main">
+              <span class="tele-val num" id="stat-saved-size">0 KB</span>
+            </div>
+            <div class="tele-sub">EXIF 메타데이터 자동 제거 ON</div>
+          </div>
+        </div>
+
+        <!-- 하단 용량 절감 리본 -->
+        <div class="ribbon-strip">
+          <div class="ribbon-bar" aria-hidden="true">
+            <div class="ribbon-seg output" id="ribbon-output" style="width: 0%;"></div>
+            <div class="ribbon-seg saved" id="ribbon-saved" style="width: 0%;"></div>
+          </div>
+          <div class="ribbon-legend">
+            <div class="ribbon-items">
+              <span class="ribbon-item">
+                <span class="dot-sq" style="background: var(--emerald-bright);"></span>
+                변환 후 비중 <strong id="ribbon-output-pct">0%</strong>
+              </span>
+              <span class="ribbon-item">
+                <span class="dot-sq" style="background: rgba(255,255,255,0.28);"></span>
+                용량 절감률 <strong id="ribbon-saved-pct">0%</strong>
+              </span>
+            </div>
+            <span class="mono" style="font-size: 0.71rem;" id="cockpit-status-text">
+              READY · PNG / JPG / WEBP LOCAL CANVAS ENGINE
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container workspace-wrap">
+      <!--
+        ======================================================================
+        [AD SLOT: 도구 상단 배너 영역 - Google AdSense / Kakao AdFit]
+        추후 광고 코드 삽입 시 ad-tool-top에 ad-slot-active 클래스를 추가하거나
+        반응형 배너 스크립트를 삽입하세요.
+        ======================================================================
+      -->
+      <div class="ad-slot" id="ad-tool-top" aria-label="상단 광고 영역"></div>
+
+      <!-- ====================================================================
+           BAND 2: 원클릭 사이즈 프리셋 바 + 3-모듈 컨트롤 데크
+           ==================================================================== -->
+      <div class="band-head">
+        <div class="band-label"><span>01</span>SIZE PRESETS &amp; ENGINE CONFIG · 규격 프리셋 및 변환 설정</div>
+        <div class="band-hint">프리셋이나 설정을 변경하면 대기열의 모든 이미지가 자동으로 재변환됩니다.</div>
+      </div>
+
+      <!-- 원클릭 사이즈 프리셋 바 -->
+      <div class="preset-strip" id="preset-strip" role="group" aria-label="원클릭 사이즈 프리셋">
+        <button type="button" class="preset-card-btn" data-preset="300x100" data-w="300" data-h="100">
+          <span class="preset-dim">300×100</span>
+          <span class="preset-use">배너 · 로고 규격</span>
+        </button>
+        <button type="button" class="preset-card-btn active" data-preset="1200x630" data-w="1200" data-h="630">
+          <span class="preset-dim">1200×630</span>
+          <span class="preset-use">OG · 링크 썸네일</span>
+        </button>
+        <button type="button" class="preset-card-btn" data-preset="1200x800" data-w="1200" data-h="800">
+          <span class="preset-dim">1200×800</span>
+          <span class="preset-use">블로그 · 기사 본문</span>
+        </button>
+        <button type="button" class="preset-card-btn" data-preset="1080x1080" data-w="1080" data-h="1080">
+          <span class="preset-dim">1080×1080</span>
+          <span class="preset-use">SNS 정방형 (1:1)</span>
+        </button>
+        <button type="button" class="preset-card-btn" data-preset="1080x1350" data-w="1080" data-h="1350">
+          <span class="preset-dim">1080×1350</span>
+          <span class="preset-use">SNS 세로형 (4:5)</span>
+        </button>
+        <button type="button" class="preset-card-btn" data-preset="scale50" data-scale="0.5">
+          <span class="preset-dim">원본 비율 50%</span>
+          <span class="preset-use">가로·세로 절반 축소</span>
+        </button>
+      </div>
+
+      <!-- 3-모듈 컨트롤 데크 -->
+      <section class="control-deck" aria-label="리사이즈 및 압축 세부 설정">
+        <!-- MOD 01: 가로·세로 크기 -->
+        <div class="deck-module">
+          <div class="mod-head">
+            <span class="mod-title">출력 가로 · 세로 크기</span>
+            <span class="mod-code">MOD 01 / SIZE</span>
+          </div>
+
+          <div class="dim-grid">
+            <div>
+              <label for="target-width" class="ctrl-label">가로 (Width)</label>
+              <div class="num-field">
+                <input type="number" id="target-width" class="num-input" min="16" max="8000" step="10" value="1200" inputmode="numeric" />
+                <span class="num-unit">px</span>
+              </div>
+            </div>
+            <div class="dim-x">×</div>
+            <div>
+              <label for="target-height" class="ctrl-label">세로 (Height)</label>
+              <div class="num-field">
+                <input type="number" id="target-height" class="num-input" min="16" max="8000" step="10" value="630" inputmode="numeric" />
+                <span class="num-unit">px</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mode-note" id="size-mode-note">
+            <strong>지정 크기 모드:</strong> 모든 이미지를 <strong>1200×630px</strong> 기준으로 일괄 변환합니다. 숫자를 직접 수정하면 커스텀 규격으로 즉시 적용됩니다.
+          </div>
+        </div>
+
+        <!-- MOD 02: 맞춤 방식 & 레터박스 배경 -->
+        <div class="deck-module">
+          <div class="mod-head">
+            <span class="mod-title">맞춤 방식 · 여백 배경</span>
+            <span class="mod-code">MOD 02 / FIT</span>
+          </div>
+
+          <div>
+            <span class="ctrl-label" id="fit-mode-label">프레임 맞춤 방식</span>
+            <div class="fit-keys" role="radiogroup" aria-labelledby="fit-mode-label">
+              <button type="button" class="fit-key active" data-fit="contain" role="radio" aria-checked="true">
+                여백 채우기
+                <small>레터박스</small>
+              </button>
+              <button type="button" class="fit-key" data-fit="cover" role="radio" aria-checked="false">
+                중앙 크롭
+                <small>꽉 채우기</small>
+              </button>
+              <button type="button" class="fit-key" data-fit="max-width" role="radio" aria-checked="false">
+                비율 유지
+                <small>최대폭 기준</small>
+              </button>
+            </div>
+          </div>
+
+          <div id="bg-mode-wrap">
+            <span class="ctrl-label">여백(레터박스) · 투명 영역 배경</span>
+            <div class="bg-selector" role="radiogroup" aria-label="배경색 선택">
+              <button type="button" class="bg-opt active" data-bg="transparent" role="radio" aria-checked="true">
+                <span class="bg-swatch transparent" aria-hidden="true"></span>
+                투명
+              </button>
+              <button type="button" class="bg-opt" data-bg="white" role="radio" aria-checked="false">
+                <span class="bg-swatch white" aria-hidden="true"></span>
+                흰색
+              </button>
+              <button type="button" class="bg-opt" data-bg="dark" role="radio" aria-checked="false">
+                <span class="bg-swatch dark" aria-hidden="true"></span>
+                다크
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MOD 03: 출력 포맷 · 품질 · EXIF 제거 -->
+        <div class="deck-module">
+          <div class="mod-head">
+            <span class="mod-title">포맷 · 압축 품질 · EXIF</span>
+            <span class="mod-code">MOD 03 / CODEC</span>
+          </div>
+
+          <div>
+            <span class="ctrl-label" id="format-label">출력 포맷</span>
+            <div class="format-keys" role="radiogroup" aria-labelledby="format-label">
+              <button type="button" class="format-key active" data-format="image/webp" role="radio" aria-checked="true">WEBP</button>
+              <button type="button" class="format-key" data-format="image/jpeg" role="radio" aria-checked="false">JPG</button>
+              <button type="button" class="format-key" data-format="image/png" role="radio" aria-checked="false">PNG</button>
+              <button type="button" class="format-key" data-format="original" role="radio" aria-checked="false">원본유지</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="quality-row">
+              <label for="quality-range" class="ctrl-label" style="margin-bottom: 0;">압축 품질 (Quality)</label>
+              <span class="quality-val" id="quality-readout">85%</span>
+            </div>
+            <input type="range" id="quality-range" class="ruler-slider" min="10" max="100" step="1" value="85" aria-label="이미지 압축 품질 슬라이더" />
+            <div class="ruler-ticks">
+              <span>10% (최소용량)</span>
+              <span>60%</span>
+              <span>85%</span>
+              <span>100%</span>
+            </div>
+          </div>
+
+          <div class="exif-status">
+            <div>EXIF·GPS 메타데이터 자동 제거</div>
+            <span>STRIPPED</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           BAND 3: 다중 업로드 드롭존 + 전/후 비교 큐 + 일괄 다운로드
+           ==================================================================== -->
+      <div class="band-head">
+        <div class="band-label"><span>02</span>BATCH WORKSPACE · 다중 업로드 및 전/후 용량 비교</div>
+        <div class="band-hint">파일을 끌어다 놓거나 클릭·클립보드 붙여넣기(Ctrl+V)로 여러 장을 한 번에 추가하세요.</div>
+      </div>
+
+      <section class="batch-frame" aria-label="이미지 업로드 및 변환 대기열">
+        <!-- 드롭존 -->
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="이미지 파일 선택 또는 드래그 앤 드롭">
+          <input
+            type="file"
+            id="file-input"
+            accept="image/png,image/jpeg,image/webp"
+            multiple
+            hidden
+          />
+          <div class="drop-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <h2 class="drop-title">PNG · JPG · WebP 이미지를 끌어다 놓거나 클릭해 추가하세요</h2>
+          <p class="drop-sub">다중 선택 가능 · 클립보드 이미지 붙여넣기(Ctrl+V) 지원 · 서버 업로드 없이 즉시 로컬 변환</p>
+          <div class="drop-specs">
+            <span>FORMAT: PNG / JPG / WEBP</span>
+            <span>EXIF: AUTO STRIP</span>
+            <span>EXPORT: SINGLE / ZIP</span>
+          </div>
+        </div>
+
+        <!-- 대기열 액션 바 -->
+        <div class="queue-toolbar">
+          <div class="queue-status">
+            <span id="queue-title-text">변환 대기열</span>
+            <span class="queue-pill" id="queue-summary-pill">0개 파일</span>
+          </div>
+
+          <div class="queue-actions">
+            <button type="button" class="btn btn-secondary" id="btn-add-files">+ 파일 추가</button>
+            <button type="button" class="btn btn-secondary" id="btn-download-seq" disabled>순차 개별 저장</button>
+            <button type="button" class="btn btn-primary" id="btn-download-zip" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              ZIP 묶음 다운로드
+            </button>
+          </div>
+        </div>
+
+        <!-- 파일 목록 (전/후 용량 비교) -->
+        <div class="file-list" id="file-list">
+          <div class="empty-queue" id="empty-queue">
+            <strong>아직 추가된 이미지가 없습니다.</strong>
+            위 영역에 사진을 끌어다 놓거나 상단의 ‘샘플 이미지 3장 생성’ 버튼으로 즉시 테스트해 보세요.
+          </div>
+        </div>
+      </section>
+
+      <!--
+        ======================================================================
+        [AD SLOT: 결과 하단 배너 영역 - Google AdSense / Kakao AdFit]
+        변환 대기열 하단과 가이드 섹션 사이에 배치되는 반응형 광고 배너 슬롯입니다.
+        ======================================================================
+      -->
+      <div class="ad-slot" id="ad-tool-bottom" aria-label="결과 하단 광고 영역"></div>
+
+      <!-- ====================================================================
+           BAND 4: EDITORIAL GUIDE, TIPS & FAQ
+           ==================================================================== -->
+      <section class="editorial-band" aria-label="이미지 리사이즈 가이드, 압축 팁 및 자주 묻는 질문">
+        <div class="band-head">
+          <div class="band-label"><span>03</span>REFERENCE · 맞춤 방식 안내 · 웹 최적화 팁 · FAQ</div>
+        </div>
+
+        <div class="editorial-grid">
+          <article class="editorial-cell">
+            <h2>맞춤 방식 및 포맷별 압축 기준</h2>
+            <p>
+              블로그 포스팅, 쇼핑몰 상세페이지, 언론 보도자료, SNS 피드에 이미지를 올릴 때는 플랫폼마다 권장 해상도와 용량 제한이 다릅니다. 본 도구는 별도 프로그램 설치나 외부 서버 전송 없이 브라우저 Canvas 엔진으로 수십 장의 PNG·JPG·WebP 이미지를 한 번에 규격화하고, 불필요한 파일 용량과 EXIF 개인정보를 동시에 제거합니다.
+            </p>
+            <table class="spec-table" aria-label="리사이즈 맞춤 방식 비교">
+              <tbody>
+                <tr>
+                  <th>여백 채우기 (레터박스)</th>
+                  <td>원본 잘림 없이 지정 규격에 맞추고 남는 여백을 투명·흰색·다크로 채움</td>
+                </tr>
+                <tr>
+                  <th>중앙 크롭 (꽉 채우기)</th>
+                  <td>여백 없이 지정 규격을 가득 채우도록 이미지 중앙을 기준으로 자동 크롭</td>
+                </tr>
+                <tr>
+                  <th>비율 유지 최대폭</th>
+                  <td>자르기·여백 없이 원본 비율을 보존하며 지정 가로폭 이하로 축소</td>
+                </tr>
+                <tr>
+                  <th>원본 비율 50%</th>
+                  <td>각 이미지의 원본 가로·세로 해상도를 정확히 절반(면적 1/4)으로 일괄 축소</td>
+                </tr>
+                <tr>
+                  <th>EXIF 메타데이터 제거</th>
+                  <td>Canvas 픽셀 재인코딩 과정에서 GPS 위치·촬영 기기·일시 정보 완전 삭제</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              결과물 저장은 개별 파일 다운로드뿐만 아니라 브라우저 내부에서 순수 JavaScript로 즉시 생성하는 <strong>ZIP 묶음 다운로드</strong>와 <strong>순차 개별 저장</strong>을 모두 지원하므로 대량 작업 시 반복 클릭 수고를 크게 줄일 수 있습니다.
+            </p>
+          </article>
+
+          <article class="editorial-cell">
+            <h2>웹·블로그·SNS 이미지 경량화 실전 팁</h2>
+            <ol class="tips-ol">
+              <li>
+                <div>
+                  <strong>웹페이지·티스토리·워드프레스 본문은 1200×800 또는 최대폭 1200px + WebP 85%:</strong> 스마트폰으로 촬영한 4000px급 원본(3~6MB)을 그대로 올리면 페이지 로딩이 느려지고 검색 노출(Core Web Vitals)에 불리합니다. 1200px 폭으로 줄이고 WebP 품질 85%로 변환하면 육안 차이는 거의 없으면서 용량을 80~90% 이상 줄일 수 있습니다.
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>SNS 링크 공유(OG 이미지)는 1200×630 + 중앙 크롭 활용:</strong> 카카오톡·네이버·링크드인 공유 썸네일은 1.91:1 가로 비율(1200×630)이 표준입니다. 인물이나 핵심 피사체가 중앙에 있는 사진이라면 ‘중앙 크롭’을 선택해 여백 없는 깔끔한 썸네일을 만들 수 있습니다.
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>제품 컷·로고·도표는 ‘여백 채우기’로 잘림 방지:</strong> 제품 전체 윤곽이나 텍스트 배너(300×100 등)가 잘리면 안 되는 경우에는 ‘여백 채우기(레터박스)’를 선택하고, 배경이 투명해야 하면 PNG 또는 WebP + 투명 배경을, 쇼핑몰 흰색 배경에 맞추려면 흰색 배경을 선택하세요.
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>JPG 변환 시 투명 영역 주의:</strong> JPG 포맷은 투명도(Alpha)를 지원하지 않으므로 투명 배경 PNG를 JPG로 변환할 때는 자동으로 흰색 배경이 채워집니다. 투명 여백을 유지해야 한다면 반드시 WebP 또는 PNG 포맷을 선택하세요.
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>개인 사진 공개 전 EXIF GPS 위치정보 제거 습관화:</strong> 휴대폰 사진 원본에는 촬영 장소의 정확한 GPS 좌표와 기기 정보가 남아 있는 경우가 많습니다. 외부 커뮤니티나 중고거래·블로그에 업로드하기 전 한 번 거쳐 저장하면 민감한 위치 메타데이터를 안전하게 지울 수 있습니다.
+                </div>
+              </li>
+            </ol>
+          </article>
+        </div>
+
+        <article class="faq-box">
+          <div class="faq-head">
+            <h2>자주 묻는 질문 (FAQ)</h2>
+            <span class="mono" style="font-size: 0.72rem; color: var(--ink-3);">04 QUESTIONS</span>
+          </div>
+
+          <details class="faq-item" open>
+            <summary>Q1. 사진 파일이 외부 서버로 올라가지는 않나요?</summary>
+            <div class="faq-body">
+              네, 전혀 전송되지 않습니다. 파일 선택부터 Canvas 리사이즈, WebP/JPG/PNG 인코딩, ZIP 아카이브 생성까지 모든 과정이 100% 사용자 기기의 브라우저 메모리 안에서 로컬로 처리됩니다. 인터넷 연결이 끊어진 오프라인 상태에서도 동일하게 작동하며, 탭을 닫으면 모든 이미지 데이터는 즉시 사라집니다.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Q2. PNG 포맷을 선택했을 때 품질 슬라이더를 내려도 용량이 안 줄어드는 이유는 무엇인가요?</summary>
+            <div class="faq-body">
+              PNG는 화질 손실이 없는 무손실(Lossless) 압축 포맷이기 때문에 품질(Quality) 수치가 적용되지 않습니다. PNG 파일의 용량을 크게 줄이고 싶다면 가로·세로 해상도를 줄이거나(예: 1200px 이하 또는 원본 비율 50%), 투명 배경을 지원하면서도 고효율 압축이 가능한 WebP 포맷(품질 80~85%)으로 전환하는 것을 권장합니다.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Q3. ‘비율 유지 최대폭’ 모드에서 원본보다 큰 폭을 입력하면 이미지가 강제로 확대되나요?</summary>
+            <div class="faq-body">
+              아니요. ‘비율 유지 최대폭’ 모드는 화질 저하를 방지하기 위해 원본 가로폭이 지정한 최대폭보다 클 때만 비율을 유지하며 축소하고, 이미 작은 이미지는 억지로 늘리지 않고 원본 해상도를 그대로 유지합니다. 반대로 작은 이미지를 특정 규격(예: 1200×630)에 정확히 맞춰야 할 때는 ‘여백 채우기’ 또는 ‘중앙 크롭’ 모드를 선택하시면 됩니다.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Q4. ZIP 묶음 다운로드는 외부 라이브러리 없이 어떻게 동작하나요?</summary>
+            <div class="faq-body">
+              JPG·PNG·WebP 파일은 이미 고도로 압축된 바이너리 이미지이므로, 표준 PKZIP(STORE + IEEE CRC-32 + UTF-8 파일명 플래그) 규격을 순수 JavaScript로 직접 구현해 즉시 ZIP 파일을 패키징합니다. 외부 스크립트 로딩이 없어 속도가 매우 빠르며, 한글 파일명도 윈도우 탐색기와 맥 Finder에서 깨지지 않고 바로 열립니다.
+            </div>
+          </details>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <!-- 확대 미리보기 모달 -->
+  <div class="preview-modal" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <span class="modal-title" id="modal-title">미리보기</span>
+        <button type="button" class="modal-close" id="modal-close">ESC · 닫기</button>
+      </div>
+      <div class="modal-stage">
+        <img id="modal-img" alt="변환된 이미지 미리보기" />
+      </div>
+      <div class="modal-foot">
+        <span id="modal-meta">-</span>
+        <button type="button" class="btn btn-primary" id="modal-download" style="height: 32px; padding: 0 12px; font-size: 0.78rem;">이 파일 다운로드</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공통 푸터 -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">my-tools</div>
+        <p class="footer-note">
+          모든 이미지 리사이즈·압축·EXIF 제거 및 ZIP 패키징은 브라우저 Canvas에서 100% 로컬 처리되며 서버로 업로드되지 않습니다.
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="../../index.html">허브 홈</a>
+        <a href="../commute-cost/index.html">01 출퇴근 유류비 계산기</a>
+        <a href="../text-cleaner/index.html">02 텍스트·기사 정밀 세탁기</a>
+        <a href="./index.html">03 이미지 일괄 압축기</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../assets/common.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'image-batch-settings-v1';
+
+      // 사용자 설정 상태 (localStorage 저장 대상)
+      let config = {
+        preset: '1200x630',     // '300x100' | '1200x630' | '1200x800' | '1080x1080' | '1080x1350' | 'scale50' | 'custom'
+        width: 1200,
+        height: 630,
+        scale50: false,
+        fitMode: 'contain',     // 'contain' | 'cover' | 'max-width'
+        bgMode: 'transparent',  // 'transparent' | 'white' | 'dark'
+        format: 'image/webp',   // 'image/webp' | 'image/jpeg' | 'image/png' | 'original'
+        quality: 85             // 10 ~ 100
+      };
+
+      const savedCfg = window.MyTools ? window.MyTools.storage.load(STORAGE_KEY, null) : null;
+      if (savedCfg && typeof savedCfg === 'object') {
+        config = Object.assign(config, savedCfg);
+      }
+
+      // 파일 대기열: [{ id, file, name, origSize, origW, origH, outBlob, outUrl, outName, outW, outH, outSize, status }]
+      let items = [];
+      let nextItemId = 1;
+      let isProcessing = false;
+      let reprocessTimer = null;
+      let modalItemId = null;
+
+      const els = {
+        btnLoadDemo: document.getElementById('btn-load-demo'),
+        btnReprocessAll: document.getElementById('btn-reprocess-all'),
+        btnClearQueue: document.getElementById('btn-clear-queue'),
+
+        statFileCount: document.getElementById('stat-file-count'),
+        statTargetSpec: document.getElementById('stat-target-spec'),
+        statOrigSize: document.getElementById('stat-orig-size'),
+        statOrigBytes: document.getElementById('stat-orig-bytes'),
+        statOutSize: document.getElementById('stat-out-size'),
+        statSavePill: document.getElementById('stat-save-pill'),
+        statOutBytes: document.getElementById('stat-out-bytes'),
+        statSavedSize: document.getElementById('stat-saved-size'),
+
+        ribbonOutput: document.getElementById('ribbon-output'),
+        ribbonSaved: document.getElementById('ribbon-saved'),
+        ribbonOutputPct: document.getElementById('ribbon-output-pct'),
+        ribbonSavedPct: document.getElementById('ribbon-saved-pct'),
+        cockpitStatusText: document.getElementById('cockpit-status-text'),
+
+        presetBtns: Array.prototype.slice.call(document.querySelectorAll('.preset-card-btn')),
+        targetWidth: document.getElementById('target-width'),
+        targetHeight: document.getElementById('target-height'),
+        sizeModeNote: document.getElementById('size-mode-note'),
+
+        fitKeys: Array.prototype.slice.call(document.querySelectorAll('.fit-key')),
+        bgOpts: Array.prototype.slice.call(document.querySelectorAll('.bg-opt')),
+        formatKeys: Array.prototype.slice.call(document.querySelectorAll('.format-key')),
+        qualityRange: document.getElementById('quality-range'),
+        qualityReadout: document.getElementById('quality-readout'),
+
+        dropzone: document.getElementById('dropzone'),
+        fileInput: document.getElementById('file-input'),
+        queueTitleText: document.getElementById('queue-title-text'),
+        queueSummaryPill: document.getElementById('queue-summary-pill'),
+        btnAddFiles: document.getElementById('btn-add-files'),
+        btnDownloadSeq: document.getElementById('btn-download-seq'),
+        btnDownloadZip: document.getElementById('btn-download-zip'),
+        fileList: document.getElementById('file-list'),
+
+        previewModal: document.getElementById('preview-modal'),
+        modalTitle: document.getElementById('modal-title'),
+        modalClose: document.getElementById('modal-close'),
+        modalImg: document.getElementById('modal-img'),
+        modalMeta: document.getElementById('modal-meta'),
+        modalDownload: document.getElementById('modal-download')
+      };
+
+      const fmtNum = window.MyTools.formatNumber;
+      const paintRange = window.MyTools.paintRange;
+
+      /* ----------------------------------------------------------------------
+       * 1. 바이트 포맷 & 파일명 유틸리티
+       * ---------------------------------------------------------------------- */
+      function formatBytes(bytes) {
+        const b = Math.max(0, Number(bytes) || 0);
+        if (b < 1024) return b + ' B';
+        if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+        return (b / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function getTargetMime(origType) {
+        if (config.format === 'original') {
+          if (origType === 'image/png' || origType === 'image/jpeg' || origType === 'image/webp') {
+            return origType;
+          }
+          return 'image/webp';
+        }
+        return config.format;
+      }
+
+      function mimeToExt(mime) {
+        if (mime === 'image/png') return 'png';
+        if (mime === 'image/jpeg') return 'jpg';
+        return 'webp';
+      }
+
+      function mimeToLabel(mime) {
+        if (mime === 'image/png') return 'PNG';
+        if (mime === 'image/jpeg') return 'JPG';
+        if (mime === 'image/webp') return 'WEBP';
+        return '원본유지';
+      }
+
+      function buildOutputFilename(origName, outMime, outW, outH) {
+        const base = origName.replace(/\.[^.]+$/, '');
+        const ext = mimeToExt(outMime);
+        return base + '_' + outW + 'x' + outH + '.' + ext;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /* ----------------------------------------------------------------------
+       * 2. 이미지 디코딩 & Canvas 리사이즈/압축 엔진 (EXIF 자동 제거)
+       * ---------------------------------------------------------------------- */
+      async function decodeImageSource(file) {
+        if (typeof createImageBitmap === 'function') {
+          try {
+            const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+            return {
+              source: bitmap,
+              width: bitmap.width,
+              height: bitmap.height,
+              cleanup: function () { bitmap.close(); }
+            };
+          } catch (e) {
+            // Safari 구버전 등 옵션 미지원 시 img 폴백
+          }
+        }
+        return new Promise(function (resolve, reject) {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = function () {
+            resolve({
+              source: img,
+              width: img.naturalWidth || img.width,
+              height: img.naturalHeight || img.height,
+              cleanup: function () { URL.revokeObjectURL(url); }
+            });
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(url);
+            reject(new Error('이미지 디코딩 실패'));
+          };
+          img.src = url;
+        });
+      }
+
+      function canvasToBlob(canvas, mime, quality) {
+        return new Promise(function (resolve, reject) {
+          canvas.toBlob(
+            function (blob) {
+              if (blob) resolve(blob);
+              else reject(new Error('이미지 인코딩 실패'));
+            },
+            mime,
+            mime === 'image/png' ? undefined : quality
+          );
+        });
+      }
+
+      async function convertSingleItem(item) {
+        const decoded = await decodeImageSource(item.file);
+        try {
+          const srcW = decoded.width;
+          const srcH = decoded.height;
+          item.origW = srcW;
+          item.origH = srcH;
+
+          const outMime = getTargetMime(item.file.type);
+          const targetW = Math.max(16, Math.min(8000, Math.round(Number(config.width) || 1200)));
+          const targetH = Math.max(16, Math.min(8000, Math.round(Number(config.height) || 630)));
+
+          let canvasW = targetW;
+          let canvasH = targetH;
+          let sx = 0, sy = 0, sw = srcW, sh = srcH;
+          let dx = 0, dy = 0, dw = canvasW, dh = canvasH;
+
+          if (config.scale50) {
+            // 원본 비율 50% 축소
+            canvasW = Math.max(1, Math.round(srcW * 0.5));
+            canvasH = Math.max(1, Math.round(srcH * 0.5));
+            dw = canvasW;
+            dh = canvasH;
+          } else if (config.fitMode === 'max-width') {
+            // 비율 유지 최대폭 (원본이 최대폭보다 클 때만 축소, 업스케일 방지)
+            const scale = srcW > targetW ? targetW / srcW : 1;
+            canvasW = Math.max(1, Math.round(srcW * scale));
+            canvasH = Math.max(1, Math.round(srcH * scale));
+            dw = canvasW;
+            dh = canvasH;
+          } else if (config.fitMode === 'cover') {
+            // 중앙 크롭 (꽉 채우기)
+            canvasW = targetW;
+            canvasH = targetH;
+            const scale = Math.max(targetW / srcW, targetH / srcH);
+            sw = targetW / scale;
+            sh = targetH / scale;
+            sx = (srcW - sw) / 2;
+            sy = (srcH - sh) / 2;
+            dw = targetW;
+            dh = targetH;
+          } else {
+            // 여백 채우기 (레터박스 / contain)
+            canvasW = targetW;
+            canvasH = targetH;
+            const scale = Math.min(targetW / srcW, targetH / srcH);
+            dw = Math.max(1, Math.round(srcW * scale));
+            dh = Math.max(1, Math.round(srcH * scale));
+            dx = Math.round((targetW - dw) / 2);
+            dy = Math.round((targetH - dh) / 2);
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = canvasW;
+          canvas.height = canvasH;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+
+          // 배경 처리 (JPG는 알파 미지원이므로 투명 선택 시 흰색으로 안전 채움)
+          if (config.bgMode === 'white' || (outMime === 'image/jpeg' && config.bgMode === 'transparent')) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvasW, canvasH);
+          } else if (config.bgMode === 'dark') {
+            ctx.fillStyle = '#111214';
+            ctx.fillRect(0, 0, canvasW, canvasH);
+          } else {
+            ctx.clearRect(0, 0, canvasW, canvasH);
+          }
+
+          ctx.drawImage(decoded.source, sx, sy, sw, sh, dx, dy, dw, dh);
+
+          const qualityRatio = Math.min(1, Math.max(0.1, (Number(config.quality) || 85) / 100));
+          const blob = await canvasToBlob(canvas, outMime, qualityRatio);
+
+          if (item.outUrl) {
+            URL.revokeObjectURL(item.outUrl);
+          }
+          item.outBlob = blob;
+          item.outUrl = URL.createObjectURL(blob);
+          item.outMime = outMime;
+          item.outW = canvasW;
+          item.outH = canvasH;
+          item.outSize = blob.size;
+          item.outName = buildOutputFilename(item.name, outMime, canvasW, canvasH);
+          item.status = 'done';
+        } finally {
+          decoded.cleanup();
+        }
+      }
+
+      async function processAllItems(showToastOnDone) {
+        if (!items.length) {
+          renderUI();
+          return;
+        }
+        isProcessing = true;
+        els.cockpitStatusText.textContent = 'PROCESSING ' + items.length + ' FILES ON LOCAL CANVAS...';
+        renderUI();
+
+        let failed = 0;
+        for (let i = 0; i < items.length; i++) {
+          try {
+            await convertSingleItem(items[i]);
+          } catch (err) {
+            items[i].status = 'error';
+            failed += 1;
+          }
+        }
+
+        isProcessing = false;
+        renderUI();
+
+        if (showToastOnDone) {
+          if (failed > 0) {
+            window.MyTools.showToast(
+              (items.length - failed) + '개 변환 완료 (' + failed + '개 오류)',
+              'error'
+            );
+          } else {
+            window.MyTools.showToast(items.length + '개 이미지 일괄 변환을 완료했습니다.', 'success', 2000);
+          }
+        }
+      }
+
+      function scheduleReprocess() {
+        clearTimeout(reprocessTimer);
+        if (!items.length) {
+          renderUI();
+          return;
+        }
+        reprocessTimer = setTimeout(function () {
+          processAllItems(false);
+        }, 160);
+      }
+
+      /* ----------------------------------------------------------------------
+       * 3. 순수 JavaScript ZIP 생성기 (PKZIP STORE + IEEE CRC-32 + UTF-8)
+       *    외부 CDN/라이브러리 없이 오프라인에서도 완벽한 .zip 생성
+       * ---------------------------------------------------------------------- */
+      const CRC_TABLE = (function () {
+        const table = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          table[n] = c >>> 0;
+        }
+        return table;
+      })();
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      async function buildZipBlob(fileEntries) {
+        const encoder = new TextEncoder();
+        const localParts = [];
+        const centralParts = [];
+        let offset = 0;
+
+        const now = new Date();
+        const dosTime =
+          ((now.getHours() & 0x1f) << 11) |
+          ((now.getMinutes() & 0x3f) << 5) |
+          ((Math.floor(now.getSeconds() / 2)) & 0x1f);
+        const dosDate =
+          (((Math.max(1980, now.getFullYear()) - 1980) & 0x7f) << 9) |
+          (((now.getMonth() + 1) & 0x0f) << 5) |
+          (now.getDate() & 0x1f);
+
+        const usedNames = Object.create(null);
+
+        for (let i = 0; i < fileEntries.length; i++) {
+          let fname = fileEntries[i].name;
+          if (usedNames[fname]) {
+            usedNames[fname] += 1;
+            const dot = fname.lastIndexOf('.');
+            fname = dot > 0
+              ? fname.slice(0, dot) + '_' + usedNames[fname] + fname.slice(dot)
+              : fname + '_' + usedNames[fname];
+          } else {
+            usedNames[fname] = 1;
+          }
+
+          const nameBytes = encoder.encode(fname);
+          const dataBytes = new Uint8Array(await fileEntries[i].blob.arrayBuffer());
+          const crc = crc32(dataBytes);
+          const size = dataBytes.length;
+
+          // Local File Header (30 bytes + filename)
+          const lfh = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(lfh.buffer);
+          lv.setUint32(0, 0x04034b50, true); // signature
+          lv.setUint16(4, 20, true);         // version needed
+          lv.setUint16(6, 0x0800, true);     // UTF-8 filename flag
+          lv.setUint16(8, 0, true);          // method 0 = STORE
+          lv.setUint16(10, dosTime, true);
+          lv.setUint16(12, dosDate, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, size, true);
+          lv.setUint32(22, size, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          lfh.set(nameBytes, 30);
+
+          localParts.push(lfh, dataBytes);
+
+          // Central Directory Header (46 bytes + filename)
+          const cdh = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(cdh.buffer);
+          cv.setUint32(0, 0x02014b50, true); // signature
+          cv.setUint16(4, 20, true);         // version made by
+          cv.setUint16(6, 20, true);         // version needed
+          cv.setUint16(8, 0x0800, true);     // UTF-8 flag
+          cv.setUint16(10, 0, true);         // STORE
+          cv.setUint16(12, dosTime, true);
+          cv.setUint16(14, dosDate, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, size, true);
+          cv.setUint32(24, size, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);    // local header offset
+          cdh.set(nameBytes, 46);
+
+          centralParts.push(cdh);
+          offset += lfh.length + size;
+        }
+
+        let centralSize = 0;
+        centralParts.forEach(function (p) { centralSize += p.length; });
+
+        // End of Central Directory Record (22 bytes)
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, fileEntries.length, true);
+        ev.setUint16(10, fileEntries.length, true);
+        ev.setUint32(12, centralSize, true);
+        ev.setUint32(16, offset, true);
+        ev.setUint16(20, 0, true);
+
+        return new Blob(localParts.concat(centralParts, [eocd]), { type: 'application/zip' });
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      }
+
+      /* ----------------------------------------------------------------------
+       * 4. 샘플 이미지 3장 로컬 생성 (즉시 테스트용)
+       * ---------------------------------------------------------------------- */
+      async function createDemoFiles() {
+        const demos = [
+          { name: 'editorial-landscape.png', w: 1800, h: 1200, bg1: '#15181d', bg2: '#2d3440', accent: '#e8451e', label: '1800 × 1200 LANDSCAPE' },
+          { name: 'product-square.png', w: 1500, h: 1500, bg1: '#f0ece3', bg2: '#ded7c8', accent: '#0a8f63', label: '1500 × 1500 SQUARE', light: true },
+          { name: 'mobile-portrait.png', w: 1200, h: 1600, bg1: '#11161c', bg2: '#1f2d2a', accent: '#18d493', label: '1200 × 1600 PORTRAIT' }
+        ];
+
+        const created = [];
+        for (let i = 0; i < demos.length; i++) {
+          const d = demos[i];
+          const c = document.createElement('canvas');
+          c.width = d.w;
+          c.height = d.h;
+          const ctx = c.getContext('2d');
+
+          const grad = ctx.createLinearGradient(0, 0, d.w, d.h);
+          grad.addColorStop(0, d.bg1);
+          grad.addColorStop(1, d.bg2);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, d.w, d.h);
+
+          // 건축적 그리드 선
+          ctx.strokeStyle = d.light ? 'rgba(17,18,20,0.09)' : 'rgba(255,255,255,0.09)';
+          ctx.lineWidth = 2;
+          for (let x = 120; x < d.w; x += 120) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, d.h); ctx.stroke();
+          }
+          for (let y = 120; y < d.h; y += 120) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(d.w, y); ctx.stroke();
+          }
+
+          // 기하학 원 & 액센트 프레임
+          ctx.fillStyle = d.accent;
+          ctx.beginPath();
+          ctx.arc(d.w * 0.5, d.h * 0.44, Math.min(d.w, d.h) * 0.16, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = d.light ? '#111214' : '#ffffff';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(80, 80, d.w - 160, d.h - 160);
+
+          ctx.fillStyle = d.light ? '#111214' : '#ffffff';
+          ctx.font = '700 ' + Math.round(Math.min(d.w, d.h) * 0.055) + 'px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('MY-TOOLS SAMPLE 0' + (i + 1), d.w / 2, d.h * 0.72);
+
+          ctx.font = '600 ' + Math.round(Math.min(d.w, d.h) * 0.032) + 'px monospace';
+          ctx.fillStyle = d.light ? '#4b4e54' : '#b7bcc5';
+          ctx.fillText(d.label, d.w / 2, d.h * 0.79);
+
+          const blob = await canvasToBlob(c, 'image/png', 1);
+          created.push(new File([blob], d.name, { type: 'image/png' }));
+        }
+        return created;
+      }
+
+      /* ----------------------------------------------------------------------
+       * 5. 파일 추가 & UI 렌더링
+       * ---------------------------------------------------------------------- */
+      function addFiles(fileList) {
+        const valid = [];
+        const skipped = [];
+        Array.prototype.slice.call(fileList || []).forEach(function (f) {
+          if (f && /^image\/(png|jpeg|webp)$/i.test(f.type)) {
+            valid.push(f);
+          } else if (f) {
+            skipped.push(f.name);
+          }
+        });
+
+        if (skipped.length) {
+          window.MyTools.showToast('PNG·JPG·WebP 외 ' + skipped.length + '개 파일은 제외되었습니다.', 'info');
+        }
+        if (!valid.length) return;
+
+        valid.forEach(function (file) {
+          items.push({
+            id: nextItemId++,
+            file: file,
+            name: file.name || ('image-' + nextItemId + '.png'),
+            origSize: file.size,
+            origW: 0,
+            origH: 0,
+            outBlob: null,
+            outUrl: null,
+            outMime: null,
+            outName: '',
+            outW: 0,
+            outH: 0,
+            outSize: 0,
+            status: 'pending'
+          });
+        });
+
+        processAllItems(true);
+      }
+
+      function syncControlsUI() {
+        els.presetBtns.forEach(function (btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-preset') === config.preset);
+        });
+
+        els.targetWidth.value = config.width;
+        els.targetHeight.value = config.height;
+        els.targetWidth.disabled = config.scale50;
+        els.targetHeight.disabled = config.scale50 || config.fitMode === 'max-width';
+
+        els.fitKeys.forEach(function (btn) {
+          const active = btn.getAttribute('data-fit') === config.fitMode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+
+        els.bgOpts.forEach(function (btn) {
+          const active = btn.getAttribute('data-bg') === config.bgMode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+
+        els.formatKeys.forEach(function (btn) {
+          const active = btn.getAttribute('data-format') === config.format;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+
+        els.qualityRange.value = config.quality;
+        paintRange(els.qualityRange);
+        const isPng = config.format === 'image/png';
+        els.qualityRange.disabled = isPng;
+        els.qualityReadout.textContent = isPng ? '무손실 (PNG)' : config.quality + '%';
+
+        // 안내 문구 갱신
+        if (config.scale50) {
+          els.sizeModeNote.innerHTML =
+            '<strong>원본 비율 50% 모드:</strong> 각 이미지의 가로·세로 해상도를 절반으로 일괄 축소합니다. (가로·세로 숫자를 쓰려면 다른 프리셋을 선택하세요)';
+        } else if (config.fitMode === 'max-width') {
+          els.sizeModeNote.innerHTML =
+            '<strong>비율 유지 최대폭 모드:</strong> 원본 비율을 그대로 유지하며 가로 <strong>최대 ' +
+            fmtNum(config.width) + 'px</strong> 이내로 축소합니다. (세로는 비율에 맞춰 자동 산출)';
+        } else if (config.fitMode === 'cover') {
+          els.sizeModeNote.innerHTML =
+            '<strong>중앙 크롭 모드:</strong> 여백 없이 <strong>' +
+            fmtNum(config.width) + '×' + fmtNum(config.height) + 'px</strong> 프레임을 꽉 채우도록 중앙 기준으로 자릅니다.';
+        } else {
+          els.sizeModeNote.innerHTML =
+            '<strong>여백 채우기(레터박스):</strong> 사진 잘림 없이 <strong>' +
+            fmtNum(config.width) + '×' + fmtNum(config.height) + 'px</strong> 프레임에 맞추고 남는 여백을 지정 배경으로 채웁니다.';
+        }
+
+        const specDim = config.scale50
+          ? '원본 50%'
+          : (config.fitMode === 'max-width' ? '최대폭 ' + config.width + 'px' : config.width + '×' + config.height);
+        els.statTargetSpec.textContent =
+          '규격 ' + specDim + ' · ' + mimeToLabel(config.format) + (isPng ? '' : ' · ' + config.quality + '%');
+
+        window.MyTools.storage.save(STORAGE_KEY, config);
+      }
+
+      function renderUI() {
+        syncControlsUI();
+
+        const doneItems = items.filter(function (it) { return it.status === 'done'; });
+        let totalOrig = 0;
+        let totalOut = 0;
+        doneItems.forEach(function (it) {
+          totalOrig += it.origSize;
+          totalOut += it.outSize;
+        });
+
+        const diff = totalOrig - totalOut;
+        const pctSaved = totalOrig > 0 ? (diff / totalOrig) * 100 : 0;
+
+        // 상단 다크 계기판 업데이트
+        els.statFileCount.textContent = fmtNum(items.length);
+        els.statOrigSize.textContent = formatBytes(totalOrig);
+        els.statOrigBytes.textContent = fmtNum(totalOrig) + ' Bytes';
+        els.statOutSize.textContent = formatBytes(totalOut);
+        els.statOutBytes.textContent = fmtNum(totalOut) + ' Bytes';
+
+        els.statSavePill.classList.remove('is-saved', 'is-bigger');
+        if (totalOrig <= 0) {
+          els.statSavePill.textContent = '0%';
+          els.statSavedSize.textContent = '0 KB';
+          els.ribbonOutput.style.width = '0%';
+          els.ribbonSaved.style.width = '0%';
+          els.ribbonOutputPct.textContent = '0%';
+          els.ribbonSavedPct.textContent = '0%';
+        } else if (diff >= 0) {
+          els.statSavePill.classList.add('is-saved');
+          els.statSavePill.textContent = '-' + pctSaved.toFixed(1) + '%';
+          els.statSavedSize.textContent = formatBytes(diff);
+          const outPct = Math.min(100, Math.max(0, (totalOut / totalOrig) * 100));
+          els.ribbonOutput.style.width = outPct.toFixed(1) + '%';
+          els.ribbonSaved.style.width = (100 - outPct).toFixed(1) + '%';
+          els.ribbonOutputPct.textContent = outPct.toFixed(1) + '%';
+          els.ribbonSavedPct.textContent = '-' + pctSaved.toFixed(1) + '%';
+        } else {
+          els.statSavePill.classList.add('is-bigger');
+          els.statSavePill.textContent = '+' + Math.abs(pctSaved).toFixed(1) + '%';
+          els.statSavedSize.textContent = '+' + formatBytes(Math.abs(diff));
+          els.ribbonOutput.style.width = '100%';
+          els.ribbonSaved.style.width = '0%';
+          els.ribbonOutputPct.textContent = '100%+';
+          els.ribbonSavedPct.textContent = '+' + Math.abs(pctSaved).toFixed(1) + '%';
+        }
+
+        if (!isProcessing) {
+          els.cockpitStatusText.textContent = doneItems.length > 0
+            ? 'DONE ' + doneItems.length + ' FILES · BEFORE ' + formatBytes(totalOrig) + ' → AFTER ' + formatBytes(totalOut)
+            : 'READY · PNG / JPG / WEBP LOCAL CANVAS ENGINE';
+        }
+
+        // 버튼 활성화 상태
+        const hasDone = doneItems.length > 0 && !isProcessing;
+        els.btnReprocessAll.disabled = items.length === 0 || isProcessing;
+        els.btnClearQueue.disabled = items.length === 0 || isProcessing;
+        els.btnDownloadZip.disabled = !hasDone;
+        els.btnDownloadSeq.disabled = !hasDone;
+
+        els.queueSummaryPill.textContent =
+          items.length + '개 파일' + (doneItems.length ? ' · ' + doneItems.length + '개 완료' : '');
+
+        // 리스트 렌더링
+        if (!items.length) {
+          els.fileList.innerHTML =
+            '<div class="empty-queue">' +
+              '<strong>아직 추가된 이미지가 없습니다.</strong>' +
+              '위 영역에 사진을 끌어다 놓거나 상단의 ‘샘플 이미지 3장 생성’ 버튼으로 즉시 테스트해 보세요.' +
+            '</div>';
+          return;
+        }
+
+        els.fileList.innerHTML = items
+          .map(function (it) {
+            if (it.status !== 'done') {
+              return (
+                '<div class="file-row" data-id="' + it.id + '">' +
+                  '<div class="thumb-btn" style="display:flex;align-items:center;justify-content:center;font-size:0.7rem;color:var(--ink-3);">' +
+                    (it.status === 'error' ? 'ERR' : '...') +
+                  '</div>' +
+                  '<div class="file-meta">' +
+                    '<div class="file-name">' + escapeHtml(it.name) + '</div>' +
+                    '<div class="file-dims">' + (it.status === 'error' ? '변환 오류' : '변환 중...') + '</div>' +
+                  '</div>' +
+                  '<div class="size-compare">' + formatBytes(it.origSize) + '</div>' +
+                  '<div class="file-actions">' +
+                    '<button type="button" class="row-btn del" data-action="remove" data-id="' + it.id + '" title="삭제">×</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }
+
+            const savedBytes = it.origSize - it.outSize;
+            const savedPct = it.origSize > 0 ? (savedBytes / it.origSize) * 100 : 0;
+            const barPct = it.origSize > 0 ? Math.min(100, (it.outSize / it.origSize) * 100) : 100;
+            const badgeClass = savedBytes > 0 ? 'saved' : (savedBytes < 0 ? 'increased' : 'neutral');
+            const badgeText = savedBytes > 0
+              ? '-' + savedPct.toFixed(1) + '% 절감'
+              : (savedBytes < 0 ? '+' + Math.abs(savedPct).toFixed(1) + '% 증가' : '동일');
+
+            return (
+              '<div class="file-row" data-id="' + it.id + '">' +
+                '<button type="button" class="thumb-btn" data-action="preview" data-id="' + it.id + '" title="확대 미리보기">' +
+                  '<img src="' + it.outUrl + '" alt="' + escapeHtml(it.outName) + '" />' +
+                  '<span class="thumb-zoom-hint">ZOOM</span>' +
+                '</button>' +
+                '<div class="file-meta">' +
+                  '<div class="file-name" title="' + escapeHtml(it.outName) + '">' + escapeHtml(it.outName) + '</div>' +
+                  '<div class="file-dims">' +
+                    '<span>' + it.origW + '×' + it.origH + ' → <strong>' + it.outW + '×' + it.outH + '</strong></span>' +
+                    '<span class="file-tag">' + mimeToLabel(it.outMime) + '</span>' +
+                    '<span class="file-tag exif">EXIF 제거</span>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="size-compare">' +
+                  '<div class="size-numbers">' +
+                    '<span class="size-flow">' + formatBytes(it.origSize) + ' → <strong>' + formatBytes(it.outSize) + '</strong></span>' +
+                    '<span class="ratio-badge ' + badgeClass + '">' + badgeText + '</span>' +
+                  '</div>' +
+                  '<div class="size-bar-track">' +
+                    '<div class="size-bar-fill' + (savedBytes < 0 ? ' increased' : '') + '" style="width:' + barPct.toFixed(1) + '%;"></div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="file-actions">' +
+                  '<button type="button" class="row-btn" data-action="download" data-id="' + it.id + '">다운로드</button>' +
+                  '<button type="button" class="row-btn del" data-action="remove" data-id="' + it.id + '" aria-label="항목 삭제" title="삭제">×</button>' +
+                '</div>' +
+              '</div>'
+            );
+          })
+          .join('');
+      }
+
+      /* ----------------------------------------------------------------------
+       * 6. 확대 미리보기 모달
+       * ---------------------------------------------------------------------- */
+      function openPreviewModal(itemId) {
+        const item = items.find(function (it) { return it.id === itemId && it.status === 'done'; });
+        if (!item) return;
+        modalItemId = item.id;
+        els.modalTitle.textContent = item.outName;
+        els.modalImg.src = item.outUrl;
+        const pct = item.origSize > 0 ? ((item.origSize - item.outSize) / item.origSize) * 100 : 0;
+        els.modalMeta.textContent =
+          item.origW + '×' + item.origH + ' → ' + item.outW + '×' + item.outH + ' · ' +
+          formatBytes(item.origSize) + ' → ' + formatBytes(item.outSize) +
+          ' (' + (pct >= 0 ? '-' : '+') + Math.abs(pct).toFixed(1) + '%)';
+        els.previewModal.classList.add('open');
+      }
+
+      function closePreviewModal() {
+        els.previewModal.classList.remove('open');
+        modalItemId = null;
+      }
+
+      /* ----------------------------------------------------------------------
+       * 7. 이벤트 바인딩
+       * ---------------------------------------------------------------------- */
+
+      // 원클릭 사이즈 프리셋 버튼
+      els.presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const preset = btn.getAttribute('data-preset');
+          config.preset = preset;
+          if (preset === 'scale50') {
+            config.scale50 = true;
+          } else {
+            config.scale50 = false;
+            config.width = Number(btn.getAttribute('data-w'));
+            config.height = Number(btn.getAttribute('data-h'));
+          }
+          syncControlsUI();
+          if (items.length) {
+            processAllItems(true);
+          } else {
+            window.MyTools.showToast(
+              preset === 'scale50'
+                ? '원본 비율 50% 축소 프리셋을 선택했습니다.'
+                : config.width + '×' + config.height + ' 규격 프리셋을 적용했습니다.',
+              'info',
+              1700
+            );
+          }
+        });
+      });
+
+      // 가로/세로 직접 입력
+      [
+        ['width', els.targetWidth],
+        ['height', els.targetHeight]
+      ].forEach(function (pair) {
+        pair[1].addEventListener('input', function () {
+          const v = parseInt(pair[1].value, 10);
+          if (!Number.isFinite(v) || v < 1) return;
+          config.scale50 = false;
+          config.preset = 'custom';
+          config[pair[0]] = Math.min(8000, Math.max(16, v));
+          syncControlsUI();
+          scheduleReprocess();
+        });
+      });
+
+      // 맞춤 방식
+      els.fitKeys.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const nextFit = btn.getAttribute('data-fit');
+          if (config.fitMode === nextFit && !config.scale50) return;
+          config.fitMode = nextFit;
+          if (config.scale50) {
+            config.scale50 = false;
+            config.preset = 'custom';
+          }
+          syncControlsUI();
+          scheduleReprocess();
+        });
+      });
+
+      // 배경색
+      els.bgOpts.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          config.bgMode = btn.getAttribute('data-bg');
+          syncControlsUI();
+          scheduleReprocess();
+        });
+      });
+
+      // 출력 포맷
+      els.formatKeys.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          config.format = btn.getAttribute('data-format');
+          syncControlsUI();
+          scheduleReprocess();
+        });
+      });
+
+      // 품질 슬라이더
+      els.qualityRange.addEventListener('input', function () {
+        config.quality = Number(els.qualityRange.value);
+        syncControlsUI();
+        scheduleReprocess();
+      });
+
+      // 드롭존 & 파일 입력
+      els.dropzone.addEventListener('click', function () {
+        els.fileInput.click();
+      });
+
+      els.dropzone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          els.fileInput.click();
+        }
+      });
+
+      els.btnAddFiles.addEventListener('click', function () {
+        els.fileInput.click();
+      });
+
+      els.fileInput.addEventListener('change', function () {
+        if (els.fileInput.files && els.fileInput.files.length) {
+          addFiles(els.fileInput.files);
+          els.fileInput.value = '';
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(function (evtName) {
+        els.dropzone.addEventListener(evtName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropzone.classList.add('is-dragover');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(function (evtName) {
+        els.dropzone.addEventListener(evtName, function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropzone.classList.remove('is-dragover');
+        });
+      });
+
+      els.dropzone.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          addFiles(e.dataTransfer.files);
+        }
+      });
+
+      // 클립보드 붙여넣기(Ctrl+V) 이미지 추가
+      window.addEventListener('paste', function (e) {
+        const clipItems = e.clipboardData && e.clipboardData.items;
+        if (!clipItems) return;
+        const pastedFiles = [];
+        for (let i = 0; i < clipItems.length; i++) {
+          if (clipItems[i].type && clipItems[i].type.indexOf('image/') === 0) {
+            const f = clipItems[i].getAsFile();
+            if (f) pastedFiles.push(f);
+          }
+        }
+        if (pastedFiles.length) {
+          addFiles(pastedFiles);
+        }
+      });
+
+      // 리스트 내 개별 액션 (다운로드 / 미리보기 / 삭제)
+      els.fileList.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = Number(btn.getAttribute('data-id'));
+        const idx = items.findIndex(function (it) { return it.id === id; });
+        if (idx === -1) return;
+
+        if (action === 'download' && items[idx].outBlob) {
+          triggerDownload(items[idx].outBlob, items[idx].outName);
+          window.MyTools.showToast(items[idx].outName + ' 저장을 시작합니다.', 'success', 1800);
+        } else if (action === 'preview') {
+          openPreviewModal(id);
+        } else if (action === 'remove') {
+          if (items[idx].outUrl) URL.revokeObjectURL(items[idx].outUrl);
+          items.splice(idx, 1);
+          renderUI();
+        }
+      });
+
+      // ZIP 묶음 다운로드
+      els.btnDownloadZip.addEventListener('click', async function () {
+        const ready = items.filter(function (it) { return it.status === 'done' && it.outBlob; });
+        if (!ready.length) return;
+
+        els.btnDownloadZip.disabled = true;
+        try {
+          const entries = ready.map(function (it) {
+            return { name: it.outName, blob: it.outBlob };
+          });
+          const zipBlob = await buildZipBlob(entries);
+          const d = new Date();
+          const stamp =
+            d.getFullYear() +
+            String(d.getMonth() + 1).padStart(2, '0') +
+            String(d.getDate()).padStart(2, '0');
+          triggerDownload(zipBlob, 'my-tools-images-' + stamp + '.zip');
+          window.MyTools.showToast(ready.length + '개 파일을 ZIP으로 묶어 저장했습니다.', 'success');
+        } catch (err) {
+          window.MyTools.showToast('ZIP 생성 중 오류가 발생했습니다. 순차 저장을 이용해 주세요.', 'error');
+        } finally {
+          els.btnDownloadZip.disabled = false;
+        }
+      });
+
+      // 순차 개별 저장
+      els.btnDownloadSeq.addEventListener('click', function () {
+        const ready = items.filter(function (it) { return it.status === 'done' && it.outBlob; });
+        if (!ready.length) return;
+
+        ready.forEach(function (it, idx) {
+          setTimeout(function () {
+            triggerDownload(it.outBlob, it.outName);
+          }, idx * 240);
+        });
+        window.MyTools.showToast(ready.length + '개 파일의 순차 다운로드를 시작합니다.', 'success');
+      });
+
+      // 상단 레일 버튼들
+      els.btnLoadDemo.addEventListener('click', async function () {
+        els.btnLoadDemo.disabled = true;
+        try {
+          const demoFiles = await createDemoFiles();
+          addFiles(demoFiles);
+        } finally {
+          els.btnLoadDemo.disabled = false;
+        }
+      });
+
+      els.btnReprocessAll.addEventListener('click', function () {
+        processAllItems(true);
+      });
+
+      els.btnClearQueue.addEventListener('click', function () {
+        items.forEach(function (it) {
+          if (it.outUrl) URL.revokeObjectURL(it.outUrl);
+        });
+        items = [];
+        renderUI();
+        window.MyTools.showToast('이미지 대기열을 비웠습니다.', 'info');
+      });
+
+      // 모달 제어
+      els.modalClose.addEventListener('click', closePreviewModal);
+      els.previewModal.addEventListener('click', function (e) {
+        if (e.target === els.previewModal) closePreviewModal();
+      });
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && els.previewModal.classList.contains('open')) {
+          closePreviewModal();
+        }
+      });
+      els.modalDownload.addEventListener('click', function () {
+        const item = items.find(function (it) { return it.id === modalItemId && it.outBlob; });
+        if (item) {
+          triggerDownload(item.outBlob, item.outName);
+          window.MyTools.showToast(item.outName + ' 저장을 시작합니다.', 'success', 1800);
+        }
+      });
+
+      // 초기 UI 렌더
+      renderUI();
+    })();
+  </script>
+</body>
+</html>
